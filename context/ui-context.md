@@ -1,6 +1,7 @@
 # UI Context
 ## Theme
 Premium minimalist professional marketplace; light, dark and system themes, persisted preference without hydration flash. Indigo accent, restrained shadows, generous whitespace, no excessive gradients/glass or decorative dashboards. Tagline: Exchange Skills. Unlock Opportunities.
+For frontend and UX work, use the Impeccable skill and its guidance alongside the project design context and required design-taste-frontend skill (Hanzala, 12 Dec 2026).
 ## Colors
 | Role/token | Light | Dark |
 |---|---|---|
