@@ -3,16 +3,17 @@ Update after every meaningful implementation change.
 ## Current Phase
 Application foundation initialized. An existing Git repository contains the context package. Deadline 17 Dec 2026.
 ## Current Goal
-Configure the PostgreSQL database foundation (unit 02).
+Implement registration, authentication and the email outbox foundation (unit 03).
 ## Completed
 - Context package committed in the existing Git repository before implementation.
 - 01: Next.js 16.5.1 / React 19.3.1 / TypeScript / Tailwind 4.3.3 foundation, shadcn configuration, basic responsive shell, scripts, environment example and CI workflow added. Impeccable installed project-locally at Hanzala's request.
+- 02: Prisma/PostgreSQL foundation, initial migration, isolated local test database, database constraints and catalog seed mechanism verified.
 ## In Progress
-- 02: Prisma/PostgreSQL foundation in progress; the migration and database checks passed on the isolated local test database. The local development database is awaiting migration approval.
+- 03: Authentication foundation started; rate-limit thresholds are awaiting Hanzala's decision.
 ## Next Up
 Execute first unchecked unit only per open-ended session. Each unit includes relevant tests, lint/typecheck/build and tracker update.
 - [x] 01 Initialize Next.js TypeScript repo, Tailwind/shadcn, scripts, env example, basic shell and CI configuration; no remote creation/push.
-- [ ] 02 Configure Prisma/PostgreSQL, core schema migrations and isolated test DB; verify constraints and seed mechanism.
+- [x] 02 Configure Prisma/PostgreSQL, core schema migrations and isolated test DB; verify constraints and seed mechanism.
 - [ ] 03 Registration/login/logout, verification/reset, refresh, rate limits and secure admin seed; email adapter/outbox foundation.
 - [ ] 04 Profile/onboarding, skills/categories, portfolio links and availability.
 - [ ] 05 Marketplace CRUD, public discovery/search and bookmarks.
@@ -27,6 +28,7 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 - [ ] 14 Vercel deployment preparation, production migration plan and smoke test after explicit authorization.
 - [ ] 15 Final demo/viva notes, acceptance evidence and unresolved limitations.
 ## Open Questions
+- Authentication rate-limit policy: attempts per email/IP and time window for login, registration, verification and password-reset requests; Hanzala has been asked.
 - Neon connection limits, production TLS and direct migration connection details.
 - Resend verified sender/domain and credentials; production scheduler cadence/plan.
 - Object storage provider for image enhancements; no fake uploads.
@@ -44,3 +46,5 @@ Suggested schedule: 12 Dec setup/auth; 13 Dec profiles/marketplace; 14 Dec match
 12 Dec 2026, unit 02 PostgreSQL conversion: the unapplied MySQL draft was replaced with a PostgreSQL schema and migration. Prisma schema validation and client generation, lint, typecheck, two URL safety unit tests and build passed; E2E completed with no tests. PostgreSQL integration tests stop at setup because DATABASE_URL is missing and no local PostgreSQL installation was found in the usual location. The migration, checks, EXPLAIN index plans and catalog seed helper remain unverified against PostgreSQL; no migration was applied. Tests derive a distinct local _test database from the single application DATABASE_URL and reject remote targets. Await local PostgreSQL setup, DATABASE_URL and explicit approval to apply the draft migration to the isolated test database. Neon connectivity and direct migration settings remain unverified.
 12 Dec 2026, unit 02 connection check: the configured local PostgreSQL 18 server is reachable; both skill_swap_dev and skill_swap_dev_test have zero public tables. The test database is separate from the development database. Awaiting explicit approval before applying the draft migration to skill_swap_dev_test; no database migration has been run.
 12 Dec 2026, unit 02 test verification: with Hanzala's approval, applied the initial migration to the isolated local skill_swap_dev_test database. All six PostgreSQL integration tests passed, including CHECK/unique/foreign-key constraints, EXPLAIN index plans and catalog seed idempotence. The local skill_swap_dev database has not been migrated; awaiting separate explicit approval. Neon connectivity, production TLS and direct migration settings remain unverified.
+12 Dec 2026, unit 02 completed: with Hanzala's separate approval, applied the initial migration to local skill_swap_dev; Prisma migration status reports the schema up to date. Schema validation, lint, typecheck, two unit tests, six isolated PostgreSQL integration tests and build passed. E2E completed with no test files. Neon connectivity, production TLS and direct migration settings remain unverified; the full synthetic demo seed remains in unit 13.
+12 Dec 2026, unit 03 in progress: added server-only password/opaque-token and access-JWT primitives, strict authentication input schemas and unit tests. Twelve unit tests, six existing PostgreSQL integration tests, lint, typecheck and build passed. Authentication endpoints, refresh rotation, persistent rate limiting, email delivery/outbox, admin seed and UI remain to be implemented and verified; no new endpoints are exposed. Awaiting the rate-limit policy decision above. npm audit reports five high-severity findings in the existing Prisma 7.10.0 dependency tree; its suggested fix changes Prisma versions and has not been applied.
