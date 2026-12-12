@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:auth": "node scripts/dev-auth.mjs",
+    "email:process": "node scripts/run-security-outbox.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

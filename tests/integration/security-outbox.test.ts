@@ -5,6 +5,7 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 import { isolatedTestDatabaseUrl } from "../../src/lib/database-url";
 import { queueSecurityEmail } from "../../src/lib/server/auth/security-email";
 import { processSecurityEmailBatch } from "../../src/lib/server/email/security-outbox";
+import { createSecurityJobHandler } from "../../src/lib/server/email/job-handler";
 import type { DeliveryResult, EmailMessage } from "../../src/lib/server/email/resend";
 
 config({ path: ".env.local", quiet: true });
@@ -150,5 +151,20 @@ describe("security email outbox", () => {
     await db.emailOutbox.updateMany({ where: { memberId: user.id, template: "security.reset" }, data: { payload: { encryptedToken: "corrupted" } } });
     expect((await processSecurityEmailBatch(db, { memberId: user.id, secret, appUrl: "https://skills.example", transport: { send }, limit: 1, now })).failed).toBe(1);
     expect(send).toHaveBeenCalledOnce();
+  });
+
+  it("processes queued mail only through an authorized job request", async () => {
+    const user = await member();
+    const now = new Date();
+    await queueSecurityEmail(db, user.id, "VERIFY", secret, now);
+    const send = vi.fn<(message: EmailMessage) => Promise<DeliveryResult>>(async () => ({ ok: true, providerId: "authorized" }));
+    const cronSecret = "a synthetic cron secret with 32 bytes";
+    const handler = createSecurityJobHandler({ cronSecret, ready: () => true, runBatch: () => processSecurityEmailBatch(db, { memberId: user.id, secret, appUrl: "https://skills.example", transport: { send }, limit: 1, now }) });
+    const url = "https://skills.example/api/v1/internal/jobs";
+    expect((await handler(new Request(url))).status).toBe(401);
+    expect(send).not.toHaveBeenCalled();
+    expect((await handler(new Request(url, { headers: { authorization: `Bearer ${cronSecret}` } }))).status).toBe(200);
+    expect(send).toHaveBeenCalledOnce();
+    expect((await db.emailOutbox.findFirstOrThrow({ where: { memberId: user.id } })).status).toBe("SENT");
   });
 });
