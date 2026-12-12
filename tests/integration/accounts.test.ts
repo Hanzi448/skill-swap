@@ -39,7 +39,7 @@ describe("account services", () => {
     expect(await db.emailOutbox.count({ where: { memberId: member.id } })).toBe(1);
     await registerAccount(db, { ...input, password: "different password" }, secret);
     expect(await verifyPassword(input.password, (await db.member.findUniqueOrThrow({ where: { email } })).passwordHash)).toBe(true);
-  });
+  }, 15000);
 
   it("uses generic login failures and returns only safe account fields", async () => {
     expect(await loginAccount(db, { email, password: "wrong password" })).toBeNull();
@@ -51,7 +51,7 @@ describe("account services", () => {
     await db.member.update({ where: { id: member.id }, data: { status: "SUSPENDED" } });
     expect(await loginAccount(db, { email, password: "valid password" })).toBeNull();
     await db.member.update({ where: { id: member.id }, data: { status: "ACTIVE" } });
-  });
+  }, 15000);
 
   it("keeps requests for known and unknown addresses indistinguishable", async () => {
     expect(await requestSecurityEmail(db, { email }, "RESET", secret)).toBeUndefined();

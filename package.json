@@ -10,7 +10,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run tests/unit --passWithNoTests",
-    "test:integration": "vitest run tests/integration --passWithNoTests",
+    "test:integration": "vitest run tests/integration --no-file-parallelism --passWithNoTests",
     "test:e2e": "playwright test tests/e2e --pass-with-no-tests",
     "postinstall": "prisma generate",
     "db:validate": "prisma validate",

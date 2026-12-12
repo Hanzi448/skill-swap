@@ -8,7 +8,7 @@ Use Node.js 24 LTS and npm. Install dependencies with `npm ci`, then run `npm ru
 
 Copy `.env.example` to `.env.local` when configuring the relevant services. Do not commit credentials. To exercise the authentication APIs locally, set `APP_URL=http://127.0.0.1:3000`, set `JWT_SECRET` to a secret of at least 32 bytes, and run `npm run dev:auth`. This starts a loopback-only proxy on port 3000 and a Next.js server on port 3001. The proxy signs the client IP for rate limiting; requests directly to the Next.js port cannot use the authentication APIs. The regular `npm run dev` command does not provide a trusted client IP, so those APIs fail closed there. All mutation requests must include the configured same-origin `Origin` header.
 
-Registration and security-email requests queue messages in the database. The email worker and delivery configuration are not implemented, so queued security emails are not sent yet. Authentication pages are also still in progress. On Vercel, authentication uses the platform's `x-vercel-forwarded-for` header; verify the deployment's proxy setup before enabling public access.
+Registration and security-email requests queue messages in the database. A security-email worker foundation is implemented and tested with a fake transport, but it is not connected to a scheduler or manual runner. Queued security emails are not sent yet, and the verification and password-reset pages are still in progress. On Vercel, authentication uses the platform's `x-vercel-forwarded-for` header; verify the deployment's proxy setup before enabling public access.
 
 ## Database foundation
 
