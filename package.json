@@ -14,7 +14,8 @@
     "postinstall": "prisma generate",
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
-    "db:migrate:test": "node scripts/migrate-test.mjs"
+    "db:migrate:test": "node scripts/migrate-test.mjs",
+    "db:migrate:dev": "node scripts/migrate-dev.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.0",
