@@ -1,0 +1,126 @@
+import { createHmac, randomBytes } from "node:crypto";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { config } from "dotenv";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PrismaClient } from "../../src/generated/prisma/client";
+import { isolatedTestDatabaseUrl } from "../../src/lib/database-url";
+import { createOpaqueToken, hashPassword } from "../../src/lib/server/auth/credentials";
+import { decryptSecurityEmailToken } from "../../src/lib/server/auth/security-email";
+import { authRateLimits, type AuthRateLimitAction } from "../../src/lib/server/auth/rate-limit-policy";
+import { createAuthRequestHandler, vercelClientIp } from "../../src/lib/server/auth/request-handler";
+import { createSessionRequestHandler } from "../../src/lib/server/auth/session-handler";
+
+config({ path: ".env.local", quiet: true });
+config({ quiet: true });
+const secret = randomBytes(32).toString("hex");
+const email = `${crypto.randomUUID()}@example.invalid`;
+const registeredEmail = `new-member-${email}`;
+const ip = "192.0.2.123";
+const origin = "https://app.example.invalid";
+const keys = new Set<string>();
+let db: PrismaClient;
+
+function track(action: AuthRateLimitAction, kind: "ip" | "email" | "token", subject: string) {
+  keys.add(createHmac("sha256", secret).update(JSON.stringify([`auth:${action}:${kind}`, subject])).digest("hex"));
+}
+function request(body: unknown, options: { origin?: string; cookie?: string } = {}) {
+  return new Request(`${origin}/api/v1/auth/test`, {
+    method: "POST", headers: { origin: options.origin ?? origin, "content-type": "application/json", ...(options.cookie ? { cookie: options.cookie } : {}) },
+    body: JSON.stringify(body),
+  });
+}
+function dependencies() {
+  return { db, secret, appUrl: origin, secureCookies: true, clientIp: () => ip };
+}
+
+describe("authentication request handlers", () => {
+  beforeAll(() => {
+    db = new PrismaClient({ adapter: new PrismaPg({ connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 5, connectionTimeoutMillis: 5000 }) });
+  });
+  afterAll(async () => {
+    if (!db) return;
+    const ids = (await db.member.findMany({ where: { email: { in: [email, registeredEmail] } }, select: { id: true } })).map((row) => row.id);
+    await db.authSession.deleteMany({ where: { memberId: { in: ids } } });
+    await db.authToken.deleteMany({ where: { memberId: { in: ids } } });
+    await db.emailOutbox.deleteMany({ where: { memberId: { in: ids } } });
+    await db.member.deleteMany({ where: { id: { in: ids } } });
+    await db.rateLimit.deleteMany({ where: { keyHash: { in: [...keys] } } });
+    await db.$disconnect();
+  });
+
+  it("enforces every configured action before account operations and returns generic 429 responses", async () => {
+    for (const action of Object.keys(authRateLimits) as AuthRateLimitAction[]) {
+      const policy = authRateLimits[action];
+      const subject = policy.subject === "token" ? createOpaqueToken() : `${action}-${email}`;
+      track(action, "ip", ip);
+      track(action, policy.subject, subject);
+      const body = policy.subject === "token" ? { token: subject } : { email: subject };
+      const handle = createAuthRequestHandler(action, dependencies());
+      for (let i = 0; i < policy.subjectLimit; i++) expect((await handle(request(body))).status).not.toBe(429);
+      const limited = await handle(request(body));
+      expect(limited.status).toBe(429);
+      expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
+      expect(await limited.json()).toEqual({ error: { code: "RATE_LIMITED", message: "Too many attempts. Try again later." } });
+    }
+  }, 20000);
+
+  it("rejects cross-origin and missing trusted IP requests before invoking services", async () => {
+    const handle = createAuthRequestHandler("register", dependencies());
+    expect((await handle(request({ email, name: "Test", password: "valid password" }, { origin: "https://attacker.invalid" }))).status).toBe(403);
+    const unavailable = createAuthRequestHandler("register", { ...dependencies(), clientIp: () => null });
+    expect((await unavailable(request({ email, name: "Test", password: "valid password" }))).status).toBe(503);
+    expect(await db.member.findUnique({ where: { email } })).toBeNull();
+    expect(vercelClientIp(new Request(origin, { headers: { "x-vercel-forwarded-for": "192.0.2.1" } }))).toBeNull();
+  });
+
+  it("issues protected cookies, rotates refresh tokens, and revokes them on logout", async () => {
+    await db.member.create({ data: { email, name: "Test", passwordHash: await hashPassword("valid password"), timezone: "UTC" } });
+    track("login", "ip", ip);
+    track("login", "email", email);
+    const login = await createAuthRequestHandler("login", dependencies())(request({ email, password: "valid password" }));
+    expect(login.status).toBe(200);
+    expect(JSON.stringify(await login.json())).not.toContain("token");
+    const cookies = login.headers.getSetCookie();
+    expect(cookies).toHaveLength(2);
+    expect(cookies.every((cookie) => cookie.includes("HttpOnly") && cookie.includes("Secure") && cookie.includes("SameSite=lax"))).toBe(true);
+    const refreshCookie = cookies.find((cookie) => cookie.startsWith("ss_refresh="))!.split(";")[0];
+    const refresh = createSessionRequestHandler("refresh", dependencies());
+    expect((await refresh(request({}, { cookie: refreshCookie, origin: "https://attacker.invalid" }))).status).toBe(403);
+    const refreshed = await refresh(request({}, { cookie: refreshCookie }));
+    expect(refreshed.status).toBe(200);
+    const rotatedCookie = refreshed.headers.getSetCookie().find((cookie) => cookie.startsWith("ss_refresh="))!.split(";")[0];
+    expect(rotatedCookie).not.toBe(refreshCookie);
+    const logout = createSessionRequestHandler("logout", dependencies());
+    const response = await logout(request({}, { cookie: rotatedCookie }));
+    expect(response.status).toBe(204);
+    expect(response.headers.getSetCookie()).toHaveLength(2);
+    expect((await refresh(request({}, { cookie: rotatedCookie }))).status).toBe(401);
+  }, 15000);
+
+  it("registers, verifies, and resets credentials through guarded handlers", async () => {
+    track("register", "ip", ip);
+    track("register", "email", registeredEmail);
+    const registration = await createAuthRequestHandler("register", dependencies())(request({ email: registeredEmail, name: "New Member", password: "valid password" }));
+    expect(registration.status).toBe(200);
+    const member = await db.member.findUniqueOrThrow({ where: { email: registeredEmail } });
+    const verification = await db.emailOutbox.findFirstOrThrow({ where: { memberId: member.id, template: "security.verify" } });
+    const verificationToken = decryptSecurityEmailToken((verification.payload as { encryptedToken: string }).encryptedToken, secret);
+    track("verify", "ip", ip);
+    track("verify", "token", verificationToken);
+    const verify = createAuthRequestHandler("verify", dependencies());
+    expect((await verify(request({ token: verificationToken }))).status).toBe(200);
+    expect((await verify(request({ token: verificationToken }))).status).toBe(400);
+    expect((await db.member.findUniqueOrThrow({ where: { id: member.id } })).verifiedAt).not.toBeNull();
+    track("forgot-password", "ip", ip);
+    track("forgot-password", "email", registeredEmail);
+    expect((await createAuthRequestHandler("forgot-password", dependencies())(request({ email: registeredEmail }))).status).toBe(200);
+    const reset = await db.emailOutbox.findFirstOrThrow({ where: { memberId: member.id, template: "security.reset" } });
+    const resetToken = decryptSecurityEmailToken((reset.payload as { encryptedToken: string }).encryptedToken, secret);
+    track("reset-password", "ip", ip);
+    track("reset-password", "token", resetToken);
+    expect((await createAuthRequestHandler("reset-password", dependencies())(request({ token: resetToken, newPassword: "replacement password" }))).status).toBe(200);
+    track("login", "ip", ip);
+    track("login", "email", registeredEmail);
+    expect((await createAuthRequestHandler("login", dependencies())(request({ email: registeredEmail, password: "replacement password" }))).status).toBe(200);
+  }, 15000);
+});

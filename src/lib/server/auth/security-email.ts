@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, randomUUID } from "node:crypto";
-import type { PrismaClient } from "../../../generated/prisma/client";
+import type { Prisma, PrismaClient } from "../../../generated/prisma/client";
 import { createOpaqueToken, hashOpaqueToken } from "./credentials";
 import { lockMember } from "./sessions";
 
@@ -27,20 +27,23 @@ function encryptToken(token: string, secret: string): string {
   return ["v1", iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), ciphertext.toString("base64url")].join(".");
 }
 
-/** Atomically queues a verification or reset email; delivery happens after commit. */
-export async function queueSecurityEmail(db: PrismaClient, memberId: string, purpose: "VERIFY" | "RESET", secret: string, now = new Date()) {
+/** Must be called within the transaction that owns the domain change. */
+export async function queueSecurityEmailInTransaction(tx: Prisma.TransactionClient, memberId: string, purpose: "VERIFY" | "RESET", secret: string, now = new Date()) {
   const token = createOpaqueToken();
   const encryptedToken = encryptToken(token, secret);
   const expiresAt = new Date(now.getTime() + (purpose === "VERIFY" ? 24 * 60 : 30) * 60 * 1000);
-  return db.$transaction(async (tx) => {
-    await lockMember(tx, memberId);
-    const member = await tx.member.findUnique({ where: { id: memberId }, select: { status: true, verifiedAt: true } });
-    if (!member || member.status !== "ACTIVE" || (purpose === "VERIFY" && member.verifiedAt)) return false;
-    await tx.authToken.create({ data: { memberId, purpose, tokenHash: hashOpaqueToken(token), expiresAt } });
-    await tx.emailOutbox.create({ data: {
-      memberId, eventKey: randomUUID(), template: purpose === "VERIFY" ? "security.verify" : "security.reset",
-      payload: { encryptedToken }, nextAttemptAt: now,
-    } });
-    return true;
-  });
+  await lockMember(tx, memberId);
+  const member = await tx.member.findUnique({ where: { id: memberId }, select: { status: true, verifiedAt: true } });
+  if (!member || member.status !== "ACTIVE" || (purpose === "VERIFY" && member.verifiedAt)) return false;
+  await tx.authToken.create({ data: { memberId, purpose, tokenHash: hashOpaqueToken(token), expiresAt } });
+  await tx.emailOutbox.create({ data: {
+    memberId, eventKey: randomUUID(), template: purpose === "VERIFY" ? "security.verify" : "security.reset",
+    payload: { encryptedToken }, nextAttemptAt: now,
+  } });
+  return true;
+}
+
+/** Atomically queues a verification or reset email; delivery happens after commit. */
+export async function queueSecurityEmail(db: PrismaClient, memberId: string, purpose: "VERIFY" | "RESET", secret: string, now = new Date()) {
+  return db.$transaction((tx) => queueSecurityEmailInTransaction(tx, memberId, purpose, secret, now));
 }
