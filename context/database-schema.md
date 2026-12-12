@@ -1,5 +1,5 @@
 # Database Schema
-Logical Prisma/MySQL 8 contract; implement migrations only in authorized units. Use UUID string IDs, UTC DateTime(3), utf8mb4, createdAt/updatedAt where mutable. Required unless marked optional. Foreign keys restrict deletion of historical records; cascade only ephemeral dependent records when safe. Normalize email and skill names; use unique indexes. Enums follow business-rules.md.
+Logical Prisma/PostgreSQL contract; implement migrations only in authorized units. Use UUID string IDs, UTC timestamps with millisecond precision, UTF-8, createdAt/updatedAt where mutable. Required unless marked optional. Foreign keys restrict deletion of historical records; cascade only ephemeral dependent records when safe. Normalize email and skill names; use unique indexes. Enums follow business-rules.md.
 | Model | Fields (besides id/timestamps) | Constraints/indexes |
 |---|---|---|
 | Member | email, passwordHash, name, bio?, avatarKey?, role MEMBER/ADMIN, status ACTIVE/SUSPENDED/DELETED, verifiedAt?, suspendedUntil?, timezone, location?, remoteOk, onsiteOk | unique email; status/role |

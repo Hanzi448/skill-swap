@@ -10,13 +10,21 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run tests/unit --passWithNoTests",
     "test:integration": "vitest run tests/integration --passWithNoTests",
-    "test:e2e": "playwright test --pass-with-no-tests"
+    "test:e2e": "playwright test tests/e2e --pass-with-no-tests",
+    "postinstall": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:generate": "prisma generate",
+    "db:migrate:test": "node scripts/migrate-test.mjs"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.0",
+    "@prisma/client": "7.10.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "dotenv": "18.0.10",
     "lucide-react": "^1.90.0",
     "next": "16.5.1",
+    "prisma": "7.10.0",
     "radix-ui": "^1.8.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",

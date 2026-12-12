@@ -1,0 +1,488 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  MEMBER
+  ADMIN
+}
+
+enum MemberStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum TokenPurpose {
+  VERIFY
+  RESET
+}
+
+enum SkillStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SkillKind {
+  OFFERED
+  WANTED
+}
+
+enum Proficiency {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum PostKind {
+  OFFER
+  REQUEST
+}
+
+enum DeliveryMode {
+  REMOTE
+  ONSITE
+}
+
+enum PostStatus {
+  OPEN
+  CLOSED
+  HIDDEN
+  DELETED
+}
+
+enum ProposalStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+  CANCELLED
+}
+
+enum SessionStatus {
+  PENDING_CONFIRMATION
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum RescheduleStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+enum ReportReason {
+  SPAM
+  HARASSMENT
+  FRAUD
+  INAPPROPRIATE
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model Member {
+  id               String                  @id @default(uuid()) @db.Char(36)
+  email            String                  @unique @db.VarChar(320)
+  passwordHash     String                  @db.VarChar(255)
+  name             String                  @db.VarChar(120)
+  bio              String?                 @db.VarChar(2000)
+  avatarKey        String?                 @db.VarChar(2048)
+  role             Role                    @default(MEMBER)
+  status           MemberStatus            @default(ACTIVE)
+  verifiedAt       DateTime?               @db.Timestamptz(3)
+  suspendedUntil   DateTime?               @db.Timestamptz(3)
+  timezone         String                  @db.VarChar(64)
+  location         String?                 @db.VarChar(255)
+  remoteOk         Boolean                 @default(false)
+  onsiteOk         Boolean                 @default(false)
+  createdAt        DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime                @updatedAt @db.Timestamptz(3)
+  authSessions     AuthSession[]
+  authTokens       AuthToken[]
+  requestedSkills  Skill[]
+  skills           MemberSkill[]
+  portfolio        PortfolioItem[]
+  availability     Availability[]
+  posts            ServicePost[]
+  bookmarks        Bookmark[]
+  proposalsA       Proposal[]              @relation("ProposalMemberA")
+  proposalsB       Proposal[]              @relation("ProposalMemberB")
+  revisions        ProposalRevision[]
+  sessionsA        Session[]               @relation("SessionMemberA")
+  sessionsB        Session[]               @relation("SessionMemberB")
+  proposedSessions Session[]               @relation("SessionProposer")
+  reschedules      RescheduleRequest[]
+  reviewsWritten   Review[]                @relation("ReviewAuthor")
+  reviewsReceived  Review[]                @relation("ReviewRecipient")
+  notifications    Notification[]
+  outbox           EmailOutbox[]
+  preference       NotificationPreference?
+  reports          Report[]                @relation("ReportAuthor")
+  reportsTargeting Report[]                @relation("ReportTargetMember")
+  reportsResolved  Report[]                @relation("ReportResolver")
+  auditLogs        AuditLog[]
+
+  @@index([status, role])
+}
+
+model AuthSession {
+  id           String       @id @default(uuid()) @db.Char(36)
+  memberId     String       @db.Char(36)
+  familyId     String       @db.Char(36)
+  tokenHash    String       @unique @db.VarChar(255)
+  expiresAt    DateTime     @db.Timestamptz(3)
+  revokedAt    DateTime?    @db.Timestamptz(3)
+  replacedById String?      @unique @db.Char(36)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+  member       Member       @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  replacedBy   AuthSession? @relation("SessionRotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces     AuthSession? @relation("SessionRotation")
+
+  @@index([memberId, familyId])
+}
+
+model AuthToken {
+  id        String       @id @default(uuid()) @db.Char(36)
+  memberId  String       @db.Char(36)
+  purpose   TokenPurpose
+  tokenHash String       @unique @db.VarChar(255)
+  expiresAt DateTime     @db.Timestamptz(3)
+  usedAt    DateTime?    @db.Timestamptz(3)
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  member    Member       @relation(fields: [memberId], references: [id], onDelete: Cascade)
+}
+
+model RateLimit {
+  id          String   @id @default(uuid()) @db.Char(36)
+  keyHash     String   @db.VarChar(255)
+  windowStart DateTime @db.Timestamptz(3)
+  count       Int      @default(0)
+  expiresAt   DateTime @db.Timestamptz(3)
+
+  @@unique([keyHash, windowStart])
+  @@index([expiresAt])
+}
+
+model SkillCategory {
+  id        String   @id @default(uuid()) @db.Char(36)
+  name      String   @unique @db.VarChar(120)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  skills    Skill[]
+}
+
+model Skill {
+  id                 String             @id @default(uuid()) @db.Char(36)
+  categoryId         String             @db.Char(36)
+  name               String             @db.VarChar(120)
+  status             SkillStatus        @default(PENDING)
+  requestedById      String?            @db.Char(36)
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
+  category           SkillCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  requestedBy        Member?            @relation(fields: [requestedById], references: [id], onDelete: Restrict)
+  members            MemberSkill[]
+  posts              ServicePost[]
+  offeredRevisions   ProposalRevision[] @relation("OfferedSkill")
+  requestedRevisions ProposalRevision[] @relation("RequestedSkill")
+
+  @@unique([categoryId, name])
+  @@index([status])
+}
+
+model MemberSkill {
+  id          String      @id @default(uuid()) @db.Char(36)
+  memberId    String      @db.Char(36)
+  skillId     String      @db.Char(36)
+  kind        SkillKind
+  proficiency Proficiency
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
+  member      Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  skill       Skill       @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@unique([memberId, skillId, kind])
+  @@index([skillId, kind])
+}
+
+model PortfolioItem {
+  id          String   @id @default(uuid()) @db.Char(36)
+  memberId    String   @db.Char(36)
+  title       String   @db.VarChar(120)
+  description String   @db.VarChar(2000)
+  link        String   @db.VarChar(2048)
+  imageKey    String?  @db.VarChar(2048)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  member      Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+}
+
+model Availability {
+  id          String   @id @default(uuid()) @db.Char(36)
+  memberId    String   @db.Char(36)
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  member      Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, weekday, startMinute, endMinute])
+}
+
+model ServicePost {
+  id              String       @id @default(uuid()) @db.Char(36)
+  memberId        String       @db.Char(36)
+  skillId         String       @db.Char(36)
+  kind            PostKind
+  title           String       @db.VarChar(120)
+  scope           String       @db.VarChar(2000)
+  durationMinutes Int
+  mode            DeliveryMode
+  location        String?      @db.VarChar(255)
+  imageKey        String?      @db.VarChar(2048)
+  status          PostStatus   @default(OPEN)
+  expiresAt       DateTime?    @db.Timestamptz(3)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
+  member          Member       @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  skill           Skill        @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  bookmarks       Bookmark[]
+  proposals       Proposal[]
+  reports         Report[]
+
+  @@index([skillId, status])
+  @@index([memberId, status])
+  @@index([expiresAt])
+}
+
+model Bookmark {
+  id        String      @id @default(uuid()) @db.Char(36)
+  memberId  String      @db.Char(36)
+  postId    String      @db.Char(36)
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  member    Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  post      ServicePost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, postId])
+}
+
+model Proposal {
+  id                String             @id @default(uuid()) @db.Char(36)
+  memberAId         String             @db.Char(36)
+  memberBId         String             @db.Char(36)
+  postId            String?            @db.Char(36)
+  status            ProposalStatus     @default(PENDING)
+  currentRevisionId String?            @unique @db.Char(36)
+  expiresAt         DateTime           @db.Timestamptz(3)
+  acceptedAt        DateTime?          @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+  memberA           Member             @relation("ProposalMemberA", fields: [memberAId], references: [id], onDelete: Restrict)
+  memberB           Member             @relation("ProposalMemberB", fields: [memberBId], references: [id], onDelete: Restrict)
+  post              ServicePost?       @relation(fields: [postId], references: [id], onDelete: Restrict)
+  revisions         ProposalRevision[] @relation("ProposalRevisions")
+  currentRevision   ProposalRevision?  @relation("CurrentRevision", fields: [currentRevisionId], references: [id], onDelete: Restrict)
+  session           Session?
+
+  @@index([memberAId, status])
+  @@index([memberBId, status])
+  @@index([expiresAt])
+}
+
+model ProposalRevision {
+  id               String       @id @default(uuid()) @db.Char(36)
+  proposalId       String       @db.Char(36)
+  sequence         Int
+  authorId         String       @db.Char(36)
+  offeredSkillId   String       @db.Char(36)
+  requestedSkillId String       @db.Char(36)
+  scope            String       @db.VarChar(2000)
+  durationMinutes  Int
+  mode             DeliveryMode
+  createdAt        DateTime     @default(now()) @db.Timestamptz(3)
+  proposal         Proposal     @relation("ProposalRevisions", fields: [proposalId], references: [id], onDelete: Restrict)
+  currentFor       Proposal?    @relation("CurrentRevision")
+  author           Member       @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  offeredSkill     Skill        @relation("OfferedSkill", fields: [offeredSkillId], references: [id], onDelete: Restrict)
+  requestedSkill   Skill        @relation("RequestedSkill", fields: [requestedSkillId], references: [id], onDelete: Restrict)
+
+  @@unique([proposalId, sequence])
+}
+
+model Session {
+  id           String              @id @default(uuid()) @db.Char(36)
+  proposalId   String              @unique @db.Char(36)
+  memberAId    String              @db.Char(36)
+  memberBId    String              @db.Char(36)
+  startAt      DateTime            @db.Timestamptz(3)
+  endAt        DateTime            @db.Timestamptz(3)
+  mode         DeliveryMode
+  meetingLink  String?             @db.VarChar(2048)
+  location     String?             @db.VarChar(255)
+  proposedById String              @db.Char(36)
+  status       SessionStatus       @default(PENDING_CONFIRMATION)
+  confirmedAAt DateTime?           @db.Timestamptz(3)
+  confirmedBAt DateTime?           @db.Timestamptz(3)
+  completedAt  DateTime?           @db.Timestamptz(3)
+  version      Int                 @default(1)
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @db.Timestamptz(3)
+  proposal     Proposal            @relation(fields: [proposalId], references: [id], onDelete: Restrict)
+  memberA      Member              @relation("SessionMemberA", fields: [memberAId], references: [id], onDelete: Restrict)
+  memberB      Member              @relation("SessionMemberB", fields: [memberBId], references: [id], onDelete: Restrict)
+  proposedBy   Member              @relation("SessionProposer", fields: [proposedById], references: [id], onDelete: Restrict)
+  reschedules  RescheduleRequest[]
+  reviews      Review[]
+
+  @@index([memberAId, status, startAt, endAt])
+  @@index([memberBId, status, startAt, endAt])
+}
+
+model RescheduleRequest {
+  id           String           @id @default(uuid()) @db.Char(36)
+  sessionId    String           @db.Char(36)
+  proposedById String           @db.Char(36)
+  startAt      DateTime         @db.Timestamptz(3)
+  endAt        DateTime         @db.Timestamptz(3)
+  meetingLink  String?          @db.VarChar(2048)
+  location     String?          @db.VarChar(255)
+  status       RescheduleStatus @default(PENDING)
+  baseVersion  Int
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+  session      Session          @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  proposedBy   Member           @relation(fields: [proposedById], references: [id], onDelete: Restrict)
+
+  @@index([sessionId, status])
+}
+
+model Review {
+  id         String    @id @default(uuid()) @db.Char(36)
+  sessionId  String    @db.Char(36)
+  reviewerId String    @db.Char(36)
+  revieweeId String    @db.Char(36)
+  rating     Int
+  comment    String?   @db.VarChar(2000)
+  hiddenAt   DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  session    Session   @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  reviewer   Member    @relation("ReviewAuthor", fields: [reviewerId], references: [id], onDelete: Restrict)
+  reviewee   Member    @relation("ReviewRecipient", fields: [revieweeId], references: [id], onDelete: Restrict)
+  reports    Report[]
+
+  @@unique([sessionId, reviewerId])
+  @@index([revieweeId])
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Char(36)
+  memberId  String    @db.Char(36)
+  eventKey  String    @db.VarChar(255)
+  type      String    @db.VarChar(120)
+  message   String    @db.VarChar(2000)
+  entityId  String?   @db.Char(36)
+  readAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  member    Member    @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@unique([memberId, eventKey])
+  @@index([memberId, readAt, createdAt])
+}
+
+model EmailOutbox {
+  id            String       @id @default(uuid()) @db.Char(36)
+  memberId      String       @db.Char(36)
+  eventKey      String       @db.VarChar(255)
+  template      String       @db.VarChar(120)
+  payload       Json
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @db.Timestamptz(3)
+  leaseUntil    DateTime?    @db.Timestamptz(3)
+  providerId    String?      @db.VarChar(255)
+  lastError     String?      @db.VarChar(2000)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @db.Timestamptz(3)
+  member        Member       @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@unique([memberId, eventKey])
+  @@index([status, nextAttemptAt])
+}
+
+model NotificationPreference {
+  id            String   @id @default(uuid()) @db.Char(36)
+  memberId      String   @unique @db.Char(36)
+  reminderEmail Boolean  @default(true)
+  reviewEmail   Boolean  @default(true)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  member        Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id             String       @id @default(uuid()) @db.Char(36)
+  reporterId     String       @db.Char(36)
+  targetMemberId String?      @db.Char(36)
+  targetPostId   String?      @db.Char(36)
+  targetReviewId String?      @db.Char(36)
+  appealActionId String?      @db.Char(36)
+  reason         ReportReason
+  details        String       @db.VarChar(2000)
+  status         ReportStatus @default(OPEN)
+  resolvedById   String?      @db.Char(36)
+  resolvedAt     DateTime?    @db.Timestamptz(3)
+  resolution     String?      @db.VarChar(2000)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+  reporter       Member       @relation("ReportAuthor", fields: [reporterId], references: [id], onDelete: Restrict)
+  targetMember   Member?      @relation("ReportTargetMember", fields: [targetMemberId], references: [id], onDelete: Restrict)
+  targetPost     ServicePost? @relation(fields: [targetPostId], references: [id], onDelete: Restrict)
+  targetReview   Review?      @relation(fields: [targetReviewId], references: [id], onDelete: Restrict)
+  appealAction   AuditLog?    @relation(fields: [appealActionId], references: [id], onDelete: Restrict)
+  resolvedBy     Member?      @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Char(36)
+  actorId    String   @db.Char(36)
+  action     String   @db.VarChar(120)
+  targetType String   @db.VarChar(120)
+  targetId   String   @db.Char(36)
+  reason     String   @db.VarChar(2000)
+  metadata   Json
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  actor      Member   @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  appeals    Report[]
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId, createdAt])
+}
