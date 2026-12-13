@@ -20,4 +20,6 @@ The application requires TLS via `sslmode` for non-local hosts and limits each l
 
 `prisma/seed-catalog.ts` provides an idempotent catalog seed helper for explicitly supplied data; no seed is run automatically and the full synthetic demo seed remains planned for unit 13. The helper's idempotence is covered by the database integration test.
 
+To create a local administrator explicitly, set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `JWT_SECRET` in the environment or `.env.local`, then run `npm run seed:admin`. The command only connects to a local PostgreSQL database and is disabled when `NODE_ENV=production`. It creates an unverified account named Administrator and queues a verification email; process that email as described above. An existing admin is left unchanged, and an existing member is never promoted. Remove the seed credentials from the environment when finished. This local command does not seed a remote or production database.
+
 Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` before advancing to another unit of work.
