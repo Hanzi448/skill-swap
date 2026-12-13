@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { isolatedTestDatabaseUrl } from "../../src/lib/database-url";
 import { createOpaqueToken, hashPassword } from "../../src/lib/server/auth/credentials";
-import { decryptSecurityEmailToken } from "../../src/lib/server/auth/security-email";
+import { processSecurityEmailBatch } from "../../src/lib/server/email/security-outbox";
 import { authRateLimits, type AuthRateLimitAction } from "../../src/lib/server/auth/rate-limit-policy";
 import { createAuthRequestHandler, vercelClientIp } from "../../src/lib/server/auth/request-handler";
 import { createSessionRequestHandler } from "../../src/lib/server/auth/session-handler";
@@ -122,14 +122,29 @@ describe("authentication request handlers", () => {
     expect((await refresh(request({}, { cookie: rotatedCookie }))).status).toBe(401);
   }, 15000);
 
-  it("registers, verifies, and resets credentials through guarded handlers", async () => {
+  it("registers, verifies, and resets credentials using links from the security email worker", async () => {
     track("register", "ip", ip);
     track("register", "email", registeredEmail);
     const registration = await createAuthRequestHandler("register", dependencies())(request({ email: registeredEmail, name: "New Member", password: "valid password" }));
     expect(registration.status).toBe(200);
     const member = await db.member.findUniqueOrThrow({ where: { email: registeredEmail } });
-    const verification = await db.emailOutbox.findFirstOrThrow({ where: { memberId: member.id, template: "security.verify" } });
-    const verificationToken = decryptSecurityEmailToken((verification.payload as { encryptedToken: string }).encryptedToken, secret);
+    async function deliveredToken(expectedPath: string) {
+      let message: { to: string; text: string } | undefined;
+      const result = await processSecurityEmailBatch(db, {
+        memberId: member.id, secret, appUrl: origin, limit: 1,
+        transport: { send: async (email) => { message = email; return { ok: true, providerId: "test-delivery" }; } },
+      });
+      expect(result).toMatchObject({ processed: 1, sent: 1 });
+      expect(message?.to).toBe(registeredEmail);
+      const link = new URL(message!.text.match(/https:\/\/\S+/)![0]);
+      expect(link.origin).toBe(origin);
+      expect(link.pathname).toBe(expectedPath);
+      expect(link.search).toBe("");
+      const token = new URLSearchParams(link.hash.slice(1)).get("token");
+      expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      return token!;
+    }
+    const verificationToken = await deliveredToken("/verify-email");
     track("verify", "ip", ip);
     track("verify", "token", verificationToken);
     const verify = createAuthRequestHandler("verify", dependencies());
@@ -139,8 +154,7 @@ describe("authentication request handlers", () => {
     track("forgot-password", "ip", ip);
     track("forgot-password", "email", registeredEmail);
     expect((await createAuthRequestHandler("forgot-password", dependencies())(request({ email: registeredEmail }))).status).toBe(200);
-    const reset = await db.emailOutbox.findFirstOrThrow({ where: { memberId: member.id, template: "security.reset" } });
-    const resetToken = decryptSecurityEmailToken((reset.payload as { encryptedToken: string }).encryptedToken, secret);
+    const resetToken = await deliveredToken("/reset-password");
     track("login", "ip", ip);
     track("login", "email", registeredEmail);
     const oldLogin = await createAuthRequestHandler("login", dependencies())(request({ email: registeredEmail, password: "valid password" }));
@@ -150,9 +164,11 @@ describe("authentication request handlers", () => {
     track("reset-password", "ip", ip);
     track("reset-password", "token", resetToken);
     expect((await createAuthRequestHandler("reset-password", dependencies())(request({ token: resetToken, newPassword: "replacement password" }))).status).toBe(200);
+    expect((await createAuthRequestHandler("reset-password", dependencies())(request({ token: resetToken, newPassword: "another password" }))).status).toBe(400);
     expect((await createMeHandler(db, secret)(accountRequest)).status).toBe(401);
     track("login", "ip", ip);
     track("login", "email", registeredEmail);
+    expect((await createAuthRequestHandler("login", dependencies())(request({ email: registeredEmail, password: "valid password" }))).status).toBe(401);
     expect((await createAuthRequestHandler("login", dependencies())(request({ email: registeredEmail, password: "replacement password" }))).status).toBe(200);
   }, 15000);
 });
