@@ -15,15 +15,16 @@ export async function lockMember(tx: Prisma.TransactionClient, memberId: string)
 /** The verified hash must still match after acquiring the member lock. */
 export async function createSession(db: Store, memberId: string, verifiedPasswordHash: string, now = new Date()) {
   const token = createOpaqueToken();
+  const familyId = randomUUID();
   const expiresAt = new Date(now.getTime() + lifetime);
   const created = await db.$transaction(async (tx) => {
     await lockMember(tx, memberId);
     const member = await tx.member.findUnique({ where: { id: memberId }, select: { status: true, passwordHash: true } });
     if (member?.status !== "ACTIVE" || member.passwordHash !== verifiedPasswordHash) return false;
-    await tx.authSession.create({ data: { memberId, familyId: randomUUID(), tokenHash: hashOpaqueToken(token), expiresAt } });
+    await tx.authSession.create({ data: { memberId, familyId, tokenHash: hashOpaqueToken(token), expiresAt } });
     return true;
   });
-  return created ? { token, expiresAt } : null;
+  return created ? { token, expiresAt, familyId } : null;
 }
 
 /** A replay of a rotated token revokes the whole family, including its successor. */
@@ -46,7 +47,7 @@ export async function rotateSession(db: Store, token: string, now = new Date()) 
       memberId: session.memberId, familyId: session.familyId, tokenHash: hashOpaqueToken(nextToken), expiresAt,
     } });
     await tx.authSession.update({ where: { id: session.id }, data: { revokedAt: now, replacedById: successor.id } });
-    return { token: nextToken, expiresAt, memberId: session.memberId };
+    return { token: nextToken, expiresAt, memberId: session.memberId, familyId: session.familyId };
   });
 }
 

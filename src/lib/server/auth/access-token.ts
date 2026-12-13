@@ -11,8 +11,8 @@ function signingKey(secret: string): Uint8Array {
   return key;
 }
 
-export async function createAccessToken(memberId: string, secret: string): Promise<string> {
-  return new SignJWT({})
+export async function createAccessToken(memberId: string, familyId: string, secret: string): Promise<string> {
+  return new SignJWT({ familyId })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setIssuer(issuer)
     .setAudience(audience)
@@ -22,15 +22,15 @@ export async function createAccessToken(memberId: string, secret: string): Promi
     .sign(signingKey(secret));
 }
 
-/** Returns only a subject; callers must still check current account status and role. */
-export async function verifyAccessToken(token: string, secret: string): Promise<string> {
+/** Callers must still check the session and current account status and role. */
+export async function verifyAccessToken(token: string, secret: string): Promise<{ memberId: string; familyId: string }> {
   const { payload } = await jwtVerify(token, signingKey(secret), {
     algorithms: ["HS256"],
     issuer,
     audience,
     requiredClaims: ["sub", "iat", "exp"],
   });
-  if (!payload.sub) throw new Error("Access token is missing its subject");
-  return payload.sub;
+  if (!payload.sub || typeof payload.familyId !== "string" || !payload.familyId) throw new Error("Access token is missing its session");
+  return { memberId: payload.sub, familyId: payload.familyId };
 }
 

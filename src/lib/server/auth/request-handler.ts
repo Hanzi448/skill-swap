@@ -91,7 +91,7 @@ export function createAuthRequestHandler(action: AuthRateLimitAction, deps: Depe
       } else if (action === "login") {
         const result = await loginAccount(deps.db, input);
         if (!result) return error(401, "UNAUTHENTICATED", "Invalid email or password.");
-        const access = await createAccessToken(result.account.id, deps.secret);
+        const access = await createAccessToken(result.account.id, result.session.familyId, deps.secret);
         const response = NextResponse.json({ data: result.account }, { headers: { "Cache-Control": "no-store" } });
         response.cookies.set("ss_access", access, { httpOnly: true, secure: deps.secureCookies, sameSite: "lax", path: "/", maxAge: 15 * 60 });
         response.cookies.set("ss_refresh", result.session.token, { httpOnly: true, secure: deps.secureCookies, sameSite: "lax", path: "/api/v1/auth", expires: result.session.expiresAt });

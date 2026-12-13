@@ -6,8 +6,8 @@ const secret = "test-secret-with-at-least-32-bytes";
 
 describe("access tokens", () => {
   it("verifies an issued token and rejects an incorrect signing key", async () => {
-    const token = await createAccessToken("member-id", secret);
-    await expect(verifyAccessToken(token, secret)).resolves.toBe("member-id");
+    const token = await createAccessToken("member-id", "family-id", secret);
+    await expect(verifyAccessToken(token, secret)).resolves.toEqual({ memberId: "member-id", familyId: "family-id" });
     await expect(verifyAccessToken(token, "another-test-secret-with-32-bytes")).rejects.toThrow();
   });
 
@@ -23,9 +23,10 @@ describe("access tokens", () => {
       .sign(key);
     await expect(verifyAccessToken(await token("skill-swap-web", "-1s"), secret)).rejects.toThrow();
     await expect(verifyAccessToken(await token("other-audience", "15m"), secret)).rejects.toThrow();
+    await expect(verifyAccessToken(await token("skill-swap-web", "15m"), secret)).rejects.toThrow();
   });
 
   it("rejects weak signing secrets", async () => {
-    await expect(createAccessToken("member-id", "short")).rejects.toThrow();
+    await expect(createAccessToken("member-id", "family-id", "short")).rejects.toThrow();
   });
 });

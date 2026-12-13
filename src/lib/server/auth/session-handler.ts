@@ -35,7 +35,7 @@ export function createSessionRequestHandler(action: "refresh" | "logout", deps: 
       if (Buffer.byteLength(deps.secret, "utf8") < 32) throw new Error("Invalid JWT secret");
       const rotated = await rotateSession(deps.db, parsed.data.token);
       if (!rotated) return clearCookies(failure(401, "UNAUTHENTICATED", "Authentication is required."), deps.secureCookies);
-      const access = await createAccessToken(rotated.memberId, deps.secret);
+      const access = await createAccessToken(rotated.memberId, rotated.familyId, deps.secret);
       const response = NextResponse.json({ data: { message: "Session refreshed." } }, { headers: { "Cache-Control": "no-store" } });
       response.cookies.set("ss_access", access, { httpOnly: true, secure: deps.secureCookies, sameSite: "lax", path: "/", maxAge: 15 * 60 });
       response.cookies.set("ss_refresh", rotated.token, { httpOnly: true, secure: deps.secureCookies, sameSite: "lax", path: "/api/v1/auth", expires: rotated.expiresAt });
