@@ -6,7 +6,7 @@ import { isolatedTestDatabaseUrl } from "../../src/lib/database-url";
 import { queueSecurityEmail } from "../../src/lib/server/auth/security-email";
 import { processSecurityEmailBatch } from "../../src/lib/server/email/security-outbox";
 import { createSecurityJobHandler } from "../../src/lib/server/email/job-handler";
-import type { DeliveryResult, EmailMessage } from "../../src/lib/server/email/resend";
+import type { DeliveryResult, EmailMessage } from "../../src/lib/server/email/transport";
 
 config({ path: ".env.local", quiet: true });
 config({ quiet: true });

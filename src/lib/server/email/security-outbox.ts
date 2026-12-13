@@ -4,7 +4,7 @@ import type { PrismaClient } from "../../../generated/prisma/client";
 import { z } from "zod";
 import { hashOpaqueToken } from "../auth/credentials";
 import { decryptSecurityEmailToken } from "../auth/security-email";
-import type { DeliveryResult, EmailMessage } from "./resend";
+import type { DeliveryResult, EmailMessage } from "./transport";
 
 const templates = ["security.verify", "security.reset"] as const;
 const maxAttempts = 5;
