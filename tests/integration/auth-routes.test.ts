@@ -109,7 +109,10 @@ describe("authentication request handlers", () => {
     expect(isAuthorized(await authenticateRequest(db, accountRequest(), secret), "admin")).toBe(false);
     const refresh = createSessionRequestHandler("refresh", dependencies());
     expect((await refresh(request({}, { cookie: refreshCookie, origin: "https://attacker.invalid" }))).status).toBe(403);
-    const refreshed = await refresh(request({}, { cookie: refreshCookie }));
+    // A framework request may already have a consumed body; cookie parsing only needs headers.
+    const refreshRequest = request({}, { cookie: refreshCookie });
+    await refreshRequest.text();
+    const refreshed = await refresh(refreshRequest);
     expect(refreshed.status).toBe(200);
     expect((await me(accountRequest())).status).toBe(200);
     const rotatedCookie = refreshed.headers.getSetCookie().find((cookie) => cookie.startsWith("ss_refresh="))!.split(";")[0];

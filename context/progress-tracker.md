@@ -3,18 +3,19 @@ Update after every meaningful implementation change.
 ## Current Phase
 Application foundation initialized. An existing Git repository contains the context package. Deadline 17 Dec 2026.
 ## Current Goal
-Implement registration, authentication and the email outbox foundation (unit 03).
+Implement profile/onboarding, skills/categories, portfolio links and availability (unit 04).
 ## Completed
 - Context package committed in the existing Git repository before implementation.
 - 01: Next.js 16.5.1 / React 19.3.1 / TypeScript / Tailwind 4.3.3 foundation, shadcn configuration, basic responsive shell, scripts, environment example and CI workflow added. Impeccable installed project-locally at Hanzala's request.
 - 02: Prisma/PostgreSQL foundation, initial migration, isolated local test database, database constraints and catalog seed mechanism verified.
+- 03: Authentication, security-email outbox and local admin seed implemented and verified locally; Vercel-specific verification is deferred to unit 14.
 ## In Progress
-- 03: Authentication foundation in progress; authentication routes, screens, protected account reads and a local-only admin seed command are implemented. Live email delivery and deployment verification remain outstanding.
+- None.
 ## Next Up
 Execute first unchecked unit only per open-ended session. Each unit includes relevant tests, lint/typecheck/build and tracker update.
 - [x] 01 Initialize Next.js TypeScript repo, Tailwind/shadcn, scripts, env example, basic shell and CI configuration; no remote creation/push.
 - [x] 02 Configure Prisma/PostgreSQL, core schema migrations and isolated test DB; verify constraints and seed mechanism.
-- [ ] 03 Registration/login/logout, verification/reset, refresh, rate limits and secure admin seed; email adapter/outbox foundation.
+- [x] 03 Registration/login/logout, verification/reset, refresh, rate limits and secure admin seed; email adapter/outbox foundation.
 - [ ] 04 Profile/onboarding, skills/categories, portfolio links and availability.
 - [ ] 05 Marketplace CRUD, public discovery/search and bookmarks.
 - [ ] 06 Reciprocal matching and explanations.
@@ -25,12 +26,12 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 - [ ] 11 Reports, admin moderation, audit, appeals and analytics.
 - [ ] 12 Media enhancements after provider approval; verify all approved enhancement gaps.
 - [ ] 13 UI polish, responsive/accessibility audit, full synthetic demo seed and E2E/security/performance checks.
-- [ ] 14 Vercel deployment preparation, production migration plan and smoke test after explicit authorization.
+- [ ] 14 Vercel deployment preparation, production migration plan and smoke test after explicit authorization; verify trusted proxy/IP, SMTP connectivity and job scheduling on the actual deployment.
 - [ ] 15 Final demo/viva notes, acceptance evidence and unresolved limitations.
 ## Open Questions
 - Verify the actual Vercel deployment's proxy topology and platform-provided client IP header before enabling public authentication. The local signed loopback proxy is implemented and smoke-tested; arbitrary forwarding headers remain untrusted.
 - Neon connection limits, production TLS and direct migration connection details.
-- SMTP sender acceptance and live inbox delivery; production SMTP connectivity and scheduler cadence/plan.
+- Production SMTP connectivity and scheduler cadence/plan.
 - Object storage provider for image enhancements; no fake uploads.
 - Instructor approval for stack change and sole-developer arrangement not verified.
 - GitHub repository URL, exact runtime/package versions and Vercel project not established.
@@ -41,6 +42,7 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 12 Dec 2026: Hanzala chose PostgreSQL locally and Neon PostgreSQL in production, replacing the prior MySQL choice. The application uses one DATABASE_URL per environment; database tests stay isolated.
 12 Dec 2026: At Hanzala's request, selected the initial authentication rate-limit policy documented in business-rules.md. It is a tunable fixed-window baseline, not a claim of production-tuned thresholds.
 13 Dec 2026: At Hanzala's request, SMTP over TLS replaces Resend for transactional email. SMTP does not guarantee provider-side idempotency; a timeout or expired lease can cause duplicate delivery despite stable Message-IDs.
+13 Dec 2026: With Hanzala's approval, defer Vercel-specific authentication, SMTP and scheduling verification to unit 14 because no deployment exists yet; unit 03 completion is based on local verification.
 ## Session Notes
 Suggested schedule: 12 Dec setup/auth; 13 Dec profiles/marketplace; 14 Dec matching/proposals; 15 Dec sessions/reviews/notifications/moderation; 16 Dec polish/tests/deploy; 17 Dec demo. Aggressive target, not a guarantee; report scope/time blockers rather than skip tests.
 12 Dec 2026, unit 01: `npm run lint`, `npm run typecheck`, and `npm run build` passed on Node 24.11.1; the build needed network access to fetch Geist fonts. `npm run test`, `npm run test:integration`, and `npm run test:e2e` passed with no test files present. Playwright/Edge smoke checks returned HTTP 200 with no horizontal overflow at 1440px light and 360px dark; visual review passed for this shell. CI has not run remotely. Full WCAG, cross-browser, persistent theme selection, and feature tests are future work. ESLint 9.39.5 was selected to satisfy Next's plugin peer dependencies; npm marks this version unsupported, so revisit when those plugins support the current ESLint release.
@@ -60,3 +62,6 @@ Suggested schedule: 12 Dec setup/auth; 13 Dec profiles/marketplace; 14 Dec match
 13 Dec 2026, unit 03 continued: added an explicitly invoked local-only administrator seed command, with credentials supplied via environment and verification email queued transactionally. It refuses remote or production targets and existing members, and leaves existing admins unchanged. Tests use isolated local database fixtures; no development admin was created, migration applied or email sent. Lint, typecheck, 22 unit tests, 36 isolated PostgreSQL integration tests, six mocked-API browser tests and build passed. This browser run exited cleanly, although the earlier stalled teardowns remain unexplained. Live Resend delivery and actual Vercel proxy/IP and scheduling configuration remain unverified; the seed command does not support remote or production databases. Unit 03 remains in progress.
 13 Dec 2026, unit 03 continued: connected the guarded registration, verification and password-reset integration flow to the actual security-email worker using a fake transport and isolated PostgreSQL fixtures. The test redeems the generated links, checks reset-token reuse and confirms the old password and existing access are rejected after reset. The affected integration file (4 tests), 22 unit tests, lint, typecheck and build passed. No real email was sent. Live Resend delivery and actual Vercel proxy/IP and scheduling configuration remain unverified; unit 03 remains in progress.
 13 Dec 2026, unit 03 continued: replaced Resend with the requested SMTP adapter, requiring TLS and using stable Message-IDs with bounded retries. SMTP cannot guarantee deduplication after an ambiguous send. The configured SMTP server accepted a TLS connection and authentication without sending a message; sender acceptance and inbox delivery remain unverified. CRON_SECRET is still needed for the local job. Lint, typecheck, 23 unit tests, 36 isolated PostgreSQL integration tests and build passed. Actual Vercel proxy/IP, SMTP connectivity and scheduler configuration remain unverified. Unit 03 remains in progress.
+13 Dec 2026, unit 03 continued: with Hanzala's authorization, sent one verification test email to his supplied address through the protected job handler and SMTP outbox using a member-scoped isolated test fixture. The SMTP server accepted it and the isolated records were removed. Inbox receipt is awaiting confirmation; the test verification link no longer works because the fixture was removed. CRON_SECRET is configured locally. Actual Vercel proxy/IP, SMTP connectivity and scheduler configuration remain unverified; unit 03 remains in progress.
+13 Dec 2026, unit 03 continued: Hanzala confirmed receipt of the SMTP verification test email. The isolated fixture had already been removed, so the emailed link was not tested in a browser. Actual Vercel proxy/IP, SMTP connectivity and scheduler configuration remain unverified; unit 03 remains in progress.
+13 Dec 2026, unit 03 completed locally: fixed account and refresh/logout cookie parsing after a running Next.js route returned 500. Browser checks against the isolated PostgreSQL database exercised registration, verification, login, account access, refresh, logout and password reset in separate runs using signed local test requests and a fake email transport; all test fixtures were removed. Hanzala separately confirmed receipt of a real SMTP test email. Lint, typecheck, 23 unit tests, 36 isolated database integration tests, six mocked-API browser tests and build passed. An initial combined browser check failed before the cookie fix; a later combined reset check failed, and the reset flow passed when tested separately. Vercel-specific IP, SMTP and scheduler checks are deferred to unit 14; no deployment was performed. SMTP may deliver duplicates after ambiguous failures.

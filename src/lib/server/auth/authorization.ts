@@ -5,7 +5,7 @@ import type { PrismaClient } from "../../../generated/prisma/client";
 import { verifyAccessToken } from "./access-token";
 
 export async function authenticateRequest(db: PrismaClient, request: Request, secret: string) {
-  const cookies = new NextRequest(request).cookies.getAll("ss_access");
+  const cookies = new NextRequest(request.url, { headers: request.headers }).cookies.getAll("ss_access");
   if (cookies.length !== 1 || cookies[0].value.length > 4096) return null;
   let claims: { memberId: string; familyId: string };
   try {

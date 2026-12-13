@@ -23,7 +23,7 @@ export function createSessionRequestHandler(action: "refresh" | "logout", deps: 
   return async function handle(request: Request): Promise<Response> {
     try {
       if (!isAllowedMutationOrigin(request.headers.get("origin"), deps.appUrl)) return failure(403, "FORBIDDEN", "Request origin is not allowed.");
-      const cookies = new NextRequest(request).cookies.getAll("ss_refresh");
+      const cookies = new NextRequest(request.url, { headers: request.headers }).cookies.getAll("ss_refresh");
       const token = cookies.length === 1 ? cookies[0].value : undefined;
       const parsed = verifyInput.safeParse({ token });
       if (action === "logout") {
