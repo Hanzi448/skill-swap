@@ -7,6 +7,7 @@
     "dev:auth": "node scripts/dev-auth.mjs",
     "email:process": "node scripts/run-security-outbox.mjs",
     "seed:admin": "node scripts/seed-admin.mjs",
+    "seed:catalog": "node scripts/seed-catalog.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

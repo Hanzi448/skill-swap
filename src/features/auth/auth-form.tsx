@@ -102,7 +102,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     return (
       <div className="auth-result" role="status">
         <p>{successMessages[mode]}</p>
-        <Link className="auth-text-link" href={mode === "login" ? "/" : "/login"}>{mode === "login" ? "Return home" : "Go to sign in"}</Link>
+        <Link className="auth-text-link" href={mode === "login" ? "/profile" : "/login"}>{mode === "login" ? "Go to your profile" : "Go to sign in"}</Link>
       </div>
     );
   }

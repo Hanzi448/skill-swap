@@ -10,7 +10,7 @@ Implement profile/onboarding, skills/categories, portfolio links and availabilit
 - 02: Prisma/PostgreSQL foundation, initial migration, isolated local test database, database constraints and catalog seed mechanism verified.
 - 03: Authentication, security-email outbox and local admin seed implemented and verified locally; Vercel-specific verification is deferred to unit 14.
 ## In Progress
-- None.
+- 04: Profile/onboarding implementation in progress. Initial skill catalog contents are awaiting Hanzala's decision.
 ## Next Up
 Execute first unchecked unit only per open-ended session. Each unit includes relevant tests, lint/typecheck/build and tracker update.
 - [x] 01 Initialize Next.js TypeScript repo, Tailwind/shadcn, scripts, env example, basic shell and CI configuration; no remote creation/push.
@@ -29,6 +29,7 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 - [ ] 14 Vercel deployment preparation, production migration plan and smoke test after explicit authorization; verify trusted proxy/IP, SMTP connectivity and job scheduling on the actual deployment.
 - [ ] 15 Final demo/viva notes, acceptance evidence and unresolved limitations.
 ## Open Questions
+- Which initial skill categories and skills should be included in the approved catalog for unit 04? The database currently has no specified starter catalog.
 - Verify the actual Vercel deployment's proxy topology and platform-provided client IP header before enabling public authentication. The local signed loopback proxy is implemented and smoke-tested; arbitrary forwarding headers remain untrusted.
 - Neon connection limits, production TLS and direct migration connection details.
 - Production SMTP connectivity and scheduler cadence/plan.
@@ -44,6 +45,7 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 13 Dec 2026: At Hanzala's request, SMTP over TLS replaces Resend for transactional email. SMTP does not guarantee provider-side idempotency; a timeout or expired lease can cause duplicate delivery despite stable Message-IDs.
 13 Dec 2026: With Hanzala's approval, defer Vercel-specific authentication, SMTP and scheduling verification to unit 14 because no deployment exists yet; unit 03 completion is based on local verification.
 ## Session Notes
+14 Dec 2026, unit 04 in progress: added profile and onboarding editing, approved-catalog browsing and custom skill requests, member skills, portfolio links, and normalized weekly availability, with ownership and input checks. Added a local-only importer for an explicitly approved catalog; no catalog was seeded. The starter categories and skills are awaiting Hanzala's decision, so unit 04 remains incomplete. Lint, typecheck, 23 unit tests, 43 isolated PostgreSQL integration tests, nine mocked-API browser tests and build passed. A real-browser check against isolated PostgreSQL verified profile, skill, availability and portfolio saves before the final pagination changes; integration and mocked-browser checks cover the later changes. Desktop and mobile light layouts were visually reviewed; dark visual review remains outstanding.
 Suggested schedule: 12 Dec setup/auth; 13 Dec profiles/marketplace; 14 Dec matching/proposals; 15 Dec sessions/reviews/notifications/moderation; 16 Dec polish/tests/deploy; 17 Dec demo. Aggressive target, not a guarantee; report scope/time blockers rather than skip tests.
 12 Dec 2026, unit 01: `npm run lint`, `npm run typecheck`, and `npm run build` passed on Node 24.11.1; the build needed network access to fetch Geist fonts. `npm run test`, `npm run test:integration`, and `npm run test:e2e` passed with no test files present. Playwright/Edge smoke checks returned HTTP 200 with no horizontal overflow at 1440px light and 360px dark; visual review passed for this shell. CI has not run remotely. Full WCAG, cross-browser, persistent theme selection, and feature tests are future work. ESLint 9.39.5 was selected to satisfy Next's plugin peer dependencies; npm marks this version unsupported, so revisit when those plugins support the current ESLint release.
 12 Dec 2026, unit 02 in progress: Prisma 7.10.0 schema validation and client generation passed; initial MySQL migration and CHECK constraints drafted, but no database migration was applied. Lint, typecheck, two URL safety unit tests and build passed; E2E completed with no tests. Integration tests fail at setup because DATABASE_URL and TEST_DATABASE_URL are missing; migration application requires explicit approval. MySQL constraints, indexes/EXPLAIN, remote TLS configuration and catalog seed idempotence remain unverified. The full synthetic demo seed remains in unit 13. Do not mark unit 02 complete until the migration and checks are verified on separate nonproduction databases.
