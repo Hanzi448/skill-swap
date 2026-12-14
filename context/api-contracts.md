@@ -16,6 +16,7 @@ All routes under /api/v1; JSON except approved media upload. Public (P), verifie
 | GET /skills, /categories | P | approved catalog |
 | POST /skills/requests | M | name,categoryId |
 | GET/POST /posts | P/M | filters or skillId,kind,title,scope,durationMinutes,mode,location?,expiry?,imageKey? |
+| GET /me/posts | M | own posts, including closed and hidden, excluding deleted; paginated |
 | GET/PATCH/DELETE /posts/:id | P/M | public detail or owner edit/soft delete |
 | POST /posts/:id/close | M | owner closes |
 | GET /search | P | q,skillId,categoryId,mode,location,availability,kind,page,limit; member/post results |
@@ -45,3 +46,5 @@ All routes under /api/v1; JSON except approved media upload. Public (P), verifie
 | GET /internal/jobs | cron secret | bounded outbox/reminder/expiry processing; no public access |
 ## Contract details
 Each slash-separated path above is a separate route; methods/access correspond to order where mixed. Login requires verified status for member features, not for verification/settings. Refresh/logout authenticate refresh cookie independently of expired access JWT. Proposal counter terms use counter author perspective. All participant actions check current revision/version in transaction; return updated safe DTO. Session creation idempotent by proposal unique key; duplicate completion/read operations safe. Search availability accepts weekday/time window and timezone; validate mode/location, cap query length. Match score only for signed-in verified viewer; public search omits it. Media upload contract remains blocked until storage provider chosen; never accept arbitrary object keys or unsafe uploads. Admin cannot suspend/delete last active admin. Job endpoint bearer CRON_SECRET, no user cookie authorization; local runner uses same services. Use stable identifiers for retried email events and conditional writes for state transitions; SMTP cannot guarantee provider-side deduplication. API tests cover every protected endpoint's anonymous/wrong-owner/role cases.
+
+Marketplace search accepts `weekday` (Monday=0), `startMinute`, `endMinute`, and IANA `timezone` together; it finds overlaps during the seven UTC calendar days starting at the current UTC midnight. `/search` returns separate paginated member and post results. Public member detail paginates skills and portfolio independently with `skillsPage` and `portfolioPage` (20 items each). Post creation and edits accept `expiresAt` as an ISO timestamp or null; image keys remain unavailable until a storage provider is approved.

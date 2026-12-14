@@ -8,7 +8,7 @@ export default function Home() {
           <span className="wordmark-symbol" aria-hidden="true">S</span>
           SkillSwap<span className="wordmark-period">.</span>
         </Link>
-        <nav className="home-auth-nav" aria-label="Account"><Link href="/profile">Profile</Link><Link href="/login">Sign in</Link><Link className="home-auth-primary" href="/register">Create account</Link></nav>
+        <nav className="home-auth-nav" aria-label="Account"><Link href="/marketplace">Marketplace</Link><Link href="/profile">Profile</Link><Link href="/login">Sign in</Link><Link className="home-auth-primary" href="/register">Create account</Link></nav>
       </header>
       <main id="main-content" className="main-content">
         <div className="hero">

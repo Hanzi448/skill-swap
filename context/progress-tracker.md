@@ -3,13 +3,14 @@ Update after every meaningful implementation change.
 ## Current Phase
 Application foundation initialized. An existing Git repository contains the context package. Deadline 17 Dec 2026.
 ## Current Goal
-Implement marketplace CRUD, public discovery/search and bookmarks (unit 05).
+Implement reciprocal matching and explanations (unit 06).
 ## Completed
 - Context package committed in the existing Git repository before implementation.
 - 01: Next.js 16.5.1 / React 19.3.1 / TypeScript / Tailwind 4.3.3 foundation, shadcn configuration, basic responsive shell, scripts, environment example and CI workflow added. Impeccable installed project-locally at Hanzala's request.
 - 02: Prisma/PostgreSQL foundation, initial migration, isolated local test database, database constraints and catalog seed mechanism verified.
 - 03: Authentication, security-email outbox and local admin seed implemented and verified locally; Vercel-specific verification is deferred to unit 14.
 - 04: Profile/onboarding, skills/categories, portfolio links and availability implemented and verified locally; approved starter catalog imported.
+- 05: Marketplace posts, public member/post discovery and search, and bookmarks implemented and verified locally.
 ## In Progress
 - No unit currently in progress.
 ## Next Up
@@ -18,7 +19,7 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 - [x] 02 Configure Prisma/PostgreSQL, core schema migrations and isolated test DB; verify constraints and seed mechanism.
 - [x] 03 Registration/login/logout, verification/reset, refresh, rate limits and secure admin seed; email adapter/outbox foundation.
 - [x] 04 Profile/onboarding, skills/categories, portfolio links and availability.
-- [ ] 05 Marketplace CRUD, public discovery/search and bookmarks.
+- [x] 05 Marketplace CRUD, public discovery/search and bookmarks.
 - [ ] 06 Reciprocal matching and explanations.
 - [ ] 07 Proposal negotiation/history and expiry.
 - [ ] 08 Session scheduling, locking, rescheduling, cancellation and mutual completion.
@@ -46,6 +47,7 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 13 Dec 2026: At Hanzala's request, SMTP over TLS replaces Resend for transactional email. SMTP does not guarantee provider-side idempotency; a timeout or expired lease can cause duplicate delivery despite stable Message-IDs.
 13 Dec 2026: With Hanzala's approval, defer Vercel-specific authentication, SMTP and scheduling verification to unit 14 because no deployment exists yet; unit 03 completion is based on local verification.
 ## Session Notes
+14 Dec 2026, unit 05 completed: implemented owner-scoped post creation, editing, closing and soft deletion; public member/post discovery and filtered search; and verified-member bookmarks. Public reads exclude inaccessible posts and private contact details. Availability search compares minute intervals over seven UTC calendar days and the isolated database tests include a repeated daylight-saving hour. Lint, typecheck, 23 unit tests, the full 48-test integration suite, the full 10-test mocked browser suite and build passed; after subsequent pagination/moderation UI changes, the six marketplace integration tests and two marketplace browser tests passed separately. A real browser against an isolated PostgreSQL database created a post and saved/removed a bookmark; fixtures were cleaned up. Mocked mobile dark and desktop light layouts were visually reviewed without horizontal overflow. Search performance at demo scale and the full accessibility/cross-browser audit remain unit 13 work; availability search currently evaluates minute intervals and has not been load-tested.
 14 Dec 2026, unit 04 completed: imported Hanzala's approved starter catalog into the local development database, repeated the import, and verified four active categories and ten approved skills. Seven profile integration tests passed. Earlier unit-wide lint, typecheck, 23 unit tests, 43 isolated PostgreSQL integration tests, nine mocked-API browser tests and build passed; desktop and mobile light and dark layouts were visually reviewed. No production database was changed.
 14 Dec 2026, unit 04 review: visually inspected the profile's dark theme at 360px and 1440px using mocked API responses. Both layouts fit without horizontal overflow. The approved starter catalog is still required before unit 04 can be completed; no catalog was seeded.
 14 Dec 2026, unit 04 in progress: added profile and onboarding editing, approved-catalog browsing and custom skill requests, member skills, portfolio links, and normalized weekly availability, with ownership and input checks. Added a local-only importer for an explicitly approved catalog; no catalog was seeded. The starter categories and skills are awaiting Hanzala's decision, so unit 04 remains incomplete. Lint, typecheck, 23 unit tests, 43 isolated PostgreSQL integration tests, nine mocked-API browser tests and build passed. A real-browser check against isolated PostgreSQL verified profile, skill, availability and portfolio saves before the final pagination changes; integration and mocked-browser checks cover the later changes. Desktop and mobile light layouts were visually reviewed; dark visual review remains outstanding.

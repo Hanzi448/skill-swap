@@ -165,10 +165,16 @@ h1 span { color: var(--primary); }
 .profile-subform > p { margin: -.6rem 0 0; font-size: .875rem; }
 .profile-feedback:not(:empty) { position: sticky; top: 1rem; z-index: 2; margin-bottom: 1.25rem; padding: .8rem 1rem; border: 1px solid var(--border); border-radius: .6rem; background: var(--card); }
 .profile-feedback p { margin: 0; }
+.market-subheading { margin: 2rem 0 1rem !important; }
+.market-pagination { margin: 1rem 0; }
+.market-list li { align-items: center; }
+.market-detail { margin-top: 2rem; }
+.market-description { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 640px) {
   .site-header, .site-footer, .main-content { width: min(100% - 2rem, 1200px); }
+  .site-header { flex-wrap: wrap; gap: .75rem; padding: .75rem 0; }
   .auth-main { width: min(100% - 2rem, 1200px); }
-  .home-auth-nav { gap: .75rem; font-size: .8rem; }
+  .home-auth-nav { flex-wrap: wrap; gap: .75rem; font-size: .8rem; }
   .header-note { display: none; }
   .hero { padding: 5rem 0; }
   .principles { grid-template-columns: 1fr; gap: 2.5rem; padding-bottom: 4rem; }
