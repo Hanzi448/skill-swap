@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Technology",
+    "skills": ["Web Development", "Programming", "Data Analysis"]
+  },
+  {
+    "name": "Design",
+    "skills": ["Graphic Design", "UI/UX Design", "Photography"]
+  },
+  {
+    "name": "Languages",
+    "skills": ["English", "Urdu"]
+  },
+  {
+    "name": "Business",
+    "skills": ["Marketing", "Project Management"]
+  }
+]

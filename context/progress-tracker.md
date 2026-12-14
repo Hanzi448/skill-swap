@@ -3,20 +3,21 @@ Update after every meaningful implementation change.
 ## Current Phase
 Application foundation initialized. An existing Git repository contains the context package. Deadline 17 Dec 2026.
 ## Current Goal
-Implement profile/onboarding, skills/categories, portfolio links and availability (unit 04).
+Implement marketplace CRUD, public discovery/search and bookmarks (unit 05).
 ## Completed
 - Context package committed in the existing Git repository before implementation.
 - 01: Next.js 16.5.1 / React 19.3.1 / TypeScript / Tailwind 4.3.3 foundation, shadcn configuration, basic responsive shell, scripts, environment example and CI workflow added. Impeccable installed project-locally at Hanzala's request.
 - 02: Prisma/PostgreSQL foundation, initial migration, isolated local test database, database constraints and catalog seed mechanism verified.
 - 03: Authentication, security-email outbox and local admin seed implemented and verified locally; Vercel-specific verification is deferred to unit 14.
+- 04: Profile/onboarding, skills/categories, portfolio links and availability implemented and verified locally; approved starter catalog imported.
 ## In Progress
-- 04: Profile/onboarding implementation in progress. Initial skill catalog contents are awaiting Hanzala's decision.
+- No unit currently in progress.
 ## Next Up
 Execute first unchecked unit only per open-ended session. Each unit includes relevant tests, lint/typecheck/build and tracker update.
 - [x] 01 Initialize Next.js TypeScript repo, Tailwind/shadcn, scripts, env example, basic shell and CI configuration; no remote creation/push.
 - [x] 02 Configure Prisma/PostgreSQL, core schema migrations and isolated test DB; verify constraints and seed mechanism.
 - [x] 03 Registration/login/logout, verification/reset, refresh, rate limits and secure admin seed; email adapter/outbox foundation.
-- [ ] 04 Profile/onboarding, skills/categories, portfolio links and availability.
+- [x] 04 Profile/onboarding, skills/categories, portfolio links and availability.
 - [ ] 05 Marketplace CRUD, public discovery/search and bookmarks.
 - [ ] 06 Reciprocal matching and explanations.
 - [ ] 07 Proposal negotiation/history and expiry.
@@ -29,7 +30,6 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 - [ ] 14 Vercel deployment preparation, production migration plan and smoke test after explicit authorization; verify trusted proxy/IP, SMTP connectivity and job scheduling on the actual deployment.
 - [ ] 15 Final demo/viva notes, acceptance evidence and unresolved limitations.
 ## Open Questions
-- Which initial skill categories and skills should be included in the approved catalog for unit 04? The database currently has no specified starter catalog.
 - Verify the actual Vercel deployment's proxy topology and platform-provided client IP header before enabling public authentication. The local signed loopback proxy is implemented and smoke-tested; arbitrary forwarding headers remain untrusted.
 - Neon connection limits, production TLS and direct migration connection details.
 - Production SMTP connectivity and scheduler cadence/plan.
@@ -39,12 +39,15 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 - Google OAuth optional and deferred; no implementation without explicit approval.
 - Impeccable's engine launcher could not create its user-cache directory in the sandbox; its written design guidance was used directly. Enable its engine later for automated detector and capture commands.
 ## Architecture Decisions
+14 Dec 2026: Hanzala approved the starter catalog in `prisma/approved-catalog.json`: Technology, Design, Languages and Business with ten skills in total. Import is explicit and limited to local databases.
 11 Dec 2026: Next.js full-stack, TypeScript, Prisma/MySQL, Resend, private GitHub, localhost + Vercel, premium dual theme; Hanzala sole developer. Core FRs before enhancements. On-demand matching; ordered row locks for scheduling; transactional outbox for email. Additional implementation defaults documented in business-rules.md and architecture.md.
 12 Dec 2026: Hanzala chose PostgreSQL locally and Neon PostgreSQL in production, replacing the prior MySQL choice. The application uses one DATABASE_URL per environment; database tests stay isolated.
 12 Dec 2026: At Hanzala's request, selected the initial authentication rate-limit policy documented in business-rules.md. It is a tunable fixed-window baseline, not a claim of production-tuned thresholds.
 13 Dec 2026: At Hanzala's request, SMTP over TLS replaces Resend for transactional email. SMTP does not guarantee provider-side idempotency; a timeout or expired lease can cause duplicate delivery despite stable Message-IDs.
 13 Dec 2026: With Hanzala's approval, defer Vercel-specific authentication, SMTP and scheduling verification to unit 14 because no deployment exists yet; unit 03 completion is based on local verification.
 ## Session Notes
+14 Dec 2026, unit 04 completed: imported Hanzala's approved starter catalog into the local development database, repeated the import, and verified four active categories and ten approved skills. Seven profile integration tests passed. Earlier unit-wide lint, typecheck, 23 unit tests, 43 isolated PostgreSQL integration tests, nine mocked-API browser tests and build passed; desktop and mobile light and dark layouts were visually reviewed. No production database was changed.
+14 Dec 2026, unit 04 review: visually inspected the profile's dark theme at 360px and 1440px using mocked API responses. Both layouts fit without horizontal overflow. The approved starter catalog is still required before unit 04 can be completed; no catalog was seeded.
 14 Dec 2026, unit 04 in progress: added profile and onboarding editing, approved-catalog browsing and custom skill requests, member skills, portfolio links, and normalized weekly availability, with ownership and input checks. Added a local-only importer for an explicitly approved catalog; no catalog was seeded. The starter categories and skills are awaiting Hanzala's decision, so unit 04 remains incomplete. Lint, typecheck, 23 unit tests, 43 isolated PostgreSQL integration tests, nine mocked-API browser tests and build passed. A real-browser check against isolated PostgreSQL verified profile, skill, availability and portfolio saves before the final pagination changes; integration and mocked-browser checks cover the later changes. Desktop and mobile light layouts were visually reviewed; dark visual review remains outstanding.
 Suggested schedule: 12 Dec setup/auth; 13 Dec profiles/marketplace; 14 Dec matching/proposals; 15 Dec sessions/reviews/notifications/moderation; 16 Dec polish/tests/deploy; 17 Dec demo. Aggressive target, not a guarantee; report scope/time blockers rather than skip tests.
 12 Dec 2026, unit 01: `npm run lint`, `npm run typecheck`, and `npm run build` passed on Node 24.11.1; the build needed network access to fetch Geist fonts. `npm run test`, `npm run test:integration`, and `npm run test:e2e` passed with no test files present. Playwright/Edge smoke checks returned HTTP 200 with no horizontal overflow at 1440px light and 360px dark; visual review passed for this shell. CI has not run remotely. Full WCAG, cross-browser, persistent theme selection, and feature tests are future work. ESLint 9.39.5 was selected to satisfy Next's plugin peer dependencies; npm marks this version unsupported, so revisit when those plugins support the current ESLint release.
