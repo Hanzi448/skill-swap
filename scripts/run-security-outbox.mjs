@@ -16,6 +16,6 @@ try {
   const body = await response.json();
   process.stdout.write(`${JSON.stringify(body)}\n`);
 } catch {
-  process.stderr.write("Security email job failed. Check the server and configuration.\n");
+  process.stderr.write("Email and reminder job failed. Check the server and configuration.\n");
   process.exitCode = 1;
 }
