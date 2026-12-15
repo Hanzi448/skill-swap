@@ -3,7 +3,7 @@ Update after every meaningful implementation change.
 ## Current Phase
 Application foundation initialized. An existing Git repository contains the context package. Deadline 17 Dec 2026.
 ## Current Goal
-Implement reciprocal matching and explanations (unit 06).
+Implement proposal negotiation, history and expiry (unit 07).
 ## Completed
 - Context package committed in the existing Git repository before implementation.
 - 01: Next.js 16.5.1 / React 19.3.1 / TypeScript / Tailwind 4.3.3 foundation, shadcn configuration, basic responsive shell, scripts, environment example and CI workflow added. Impeccable installed project-locally at Hanzala's request.
@@ -11,8 +11,9 @@ Implement reciprocal matching and explanations (unit 06).
 - 03: Authentication, security-email outbox and local admin seed implemented and verified locally; Vercel-specific verification is deferred to unit 14.
 - 04: Profile/onboarding, skills/categories, portfolio links and availability implemented and verified locally; approved starter catalog imported.
 - 05: Marketplace posts, public member/post discovery and search, and bookmarks implemented and verified locally.
+- 06: Reciprocal matching, explanations and optional delivery/location filters implemented and verified locally.
 ## In Progress
-- 06: Matching score and protected member detail started; recommendation eligibility and the matches interface remain outstanding.
+- No unit currently in progress.
 ## Next Up
 Execute first unchecked unit only per open-ended session. Each unit includes relevant tests, lint/typecheck/build and tracker update.
 - [x] 01 Initialize Next.js TypeScript repo, Tailwind/shadcn, scripts, env example, basic shell and CI configuration; no remote creation/push.
@@ -20,7 +21,7 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 - [x] 03 Registration/login/logout, verification/reset, refresh, rate limits and secure admin seed; email adapter/outbox foundation.
 - [x] 04 Profile/onboarding, skills/categories, portfolio links and availability.
 - [x] 05 Marketplace CRUD, public discovery/search and bookmarks.
-- [ ] 06 Reciprocal matching and explanations.
+- [x] 06 Reciprocal matching and explanations.
 - [ ] 07 Proposal negotiation/history and expiry.
 - [ ] 08 Session scheduling, locking, rescheduling, cancellation and mutual completion.
 - [ ] 09 Reviews and publication rules.
@@ -31,7 +32,6 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 - [ ] 14 Vercel deployment preparation, production migration plan and smoke test after explicit authorization; verify trusted proxy/IP, SMTP connectivity and job scheduling on the actual deployment.
 - [ ] 15 Final demo/viva notes, acceptance evidence and unresolved limitations.
 ## Open Questions
-- For match recommendations, how should delivery preferences and locations filter candidates? The matching rules require separate delivery/location filtering but do not define compatibility or whether filtering is optional. Hanzala's decision is pending.
 - Verify the actual Vercel deployment's proxy topology and platform-provided client IP header before enabling public authentication. The local signed loopback proxy is implemented and smoke-tested; arbitrary forwarding headers remain untrusted.
 - Neon connection limits, production TLS and direct migration connection details.
 - Production SMTP connectivity and scheduler cadence/plan.
@@ -41,6 +41,7 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 - Google OAuth optional and deferred; no implementation without explicit approval.
 - Impeccable's engine launcher could not create its user-cache directory in the sandbox; its written design guidance was used directly. Enable its engine later for automated detector and capture commands.
 ## Architecture Decisions
+15 Dec 2026: Hanzala chose all active other members by default for matches, with optional delivery and location filters.
 14 Dec 2026: Hanzala approved the starter catalog in `prisma/approved-catalog.json`: Technology, Design, Languages and Business with ten skills in total. Import is explicit and limited to local databases.
 11 Dec 2026: Next.js full-stack, TypeScript, Prisma/MySQL, Resend, private GitHub, localhost + Vercel, premium dual theme; Hanzala sole developer. Core FRs before enhancements. On-demand matching; ordered row locks for scheduling; transactional outbox for email. Additional implementation defaults documented in business-rules.md and architecture.md.
 12 Dec 2026: Hanzala chose PostgreSQL locally and Neon PostgreSQL in production, replacing the prior MySQL choice. The application uses one DATABASE_URL per environment; database tests stay isolated.
@@ -48,6 +49,7 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 13 Dec 2026: At Hanzala's request, SMTP over TLS replaces Resend for transactional email. SMTP does not guarantee provider-side idempotency; a timeout or expired lease can cause duplicate delivery despite stable Message-IDs.
 13 Dec 2026: With Hanzala's approval, defer Vercel-specific authentication, SMTP and scheduling verification to unit 14 because no deployment exists yet; unit 03 completion is based on local verification.
 ## Session Notes
+15 Dec 2026, unit 06 completed: added the verified-member ranked matches list, optional delivery/location filters, explanation UI and the user-approved default of including all active other members. Lint, typecheck, 26 unit tests, 51 isolated PostgreSQL integration tests and build passed. A full Playwright run passed 13 tests including a real isolated-database browser match and fixture cleanup; mobile and desktop light/dark mocked states were visually reviewed. An initial combined run timed out while Next compiled the detail route; a rerun passed with a longer assertion timeout. The default Playwright-managed server stalled at teardown; the documented explicit local-server reuse workaround exited cleanly. The prior index-plan assertion was corrected to verify index usability without requiring PostgreSQL to pick a particular index for a tiny table. Matching computes rankings on demand across all qualifying members; performance at demo scale and larger populations has not been load-tested and remains part of unit 13. No production data or migration was changed.
 14 Dec 2026, unit 06 in progress: implemented the documented reciprocal skill and seven-day UTC availability calculations, including timezone/DST-aware shared slots, and a verified-member match detail endpoint with active-member and self-match checks. Lint, typecheck, all 26 unit tests, the focused isolated PostgreSQL integration test and build passed. The full integration suite had 49 passes and one failure: the existing database index-plan test expected ServicePost_skillId_status_idx, but PostgreSQL selected ServicePost_memberId_status_idx. All 11 existing browser cases reported passing, but the runner stalled during teardown and was interrupted. Recommendation eligibility, list endpoint, interface, end-to-end checks and full unit verification remain outstanding pending the delivery/location decision. No migration was applied.
 14 Dec 2026, unit 05 completed: implemented owner-scoped post creation, editing, closing and soft deletion; public member/post discovery and filtered search; and verified-member bookmarks. Public reads exclude inaccessible posts and private contact details. Availability search compares minute intervals over seven UTC calendar days and the isolated database tests include a repeated daylight-saving hour. Lint, typecheck, 23 unit tests, the full 48-test integration suite, the full 10-test mocked browser suite and build passed; after subsequent pagination/moderation UI changes, the six marketplace integration tests and two marketplace browser tests passed separately. A real browser against an isolated PostgreSQL database created a post and saved/removed a bookmark; fixtures were cleaned up. Mocked mobile dark and desktop light layouts were visually reviewed without horizontal overflow. Search performance at demo scale and the full accessibility/cross-browser audit remain unit 13 work; availability search currently evaluates minute intervals and has not been load-tested.
 14 Dec 2026, unit 04 completed: imported Hanzala's approved starter catalog into the local development database, repeated the import, and verified four active categories and ten approved skills. Seven profile integration tests passed. Earlier unit-wide lint, typecheck, 23 unit tests, 43 isolated PostgreSQL integration tests, nine mocked-API browser tests and build passed; desktop and mobile light and dark layouts were visually reviewed. No production database was changed.

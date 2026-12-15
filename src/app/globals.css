@@ -167,6 +167,17 @@ h1 span { color: var(--primary); }
 .profile-feedback p { margin: 0; }
 .market-subheading { margin: 2rem 0 1rem !important; }
 .market-pagination { margin: 1rem 0; }
+.match-list .match-row { display: block; padding: 1.25rem 0; }
+.match-list .match-row > .match-row-heading { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
+.match-row-heading > div { display: grid; gap: .25rem; min-width: 0; overflow-wrap: anywhere; }
+.match-score { text-align: right; }
+.match-score strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.match-list .match-row > button { min-height: 44px; padding: .65rem 1rem; border: 1px solid var(--primary); border-radius: .6rem; }
+.match-explanation { margin-top: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: .75rem; overflow-wrap: anywhere; }
+.match-explanation h4 { margin: 1rem 0 .25rem; }
+.match-explanation p { line-height: 1.5; margin: .4rem 0; }
+.match-explanation ul { padding-left: 1.25rem; }
+.match-explanation li { display: list-item; border: 0; padding: .15rem 0; }
 .market-list li { align-items: center; }
 .market-detail { margin-top: 2rem; }
 .market-description { white-space: pre-wrap; overflow-wrap: anywhere; }

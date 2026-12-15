@@ -8,7 +8,7 @@ import { authenticateRequest, isAuthorized } from "../auth/authorization";
 const headers = { "Cache-Control": "no-store" };
 const fail = (status: number, code: string, message: string) => Response.json({ error: { code, message } }, { status, headers });
 
-const selectProfile = {
+export const selectProfile = {
   id: true, name: true, timezone: true,
   skills: {
     where: { skill: { status: "APPROVED", category: { active: true } } },
@@ -19,7 +19,7 @@ const selectProfile = {
 } satisfies Prisma.MemberSelect;
 
 type Profile = Prisma.MemberGetPayload<{ select: typeof selectProfile }>;
-function scoringProfile(member: Profile) {
+export function scoringProfile(member: Profile) {
   return { timezone: member.timezone, skills: member.skills.map(({ skill, kind, proficiency }) => ({ ...skill, kind, proficiency })), availability: member.availability };
 }
 

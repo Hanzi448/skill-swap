@@ -15,7 +15,8 @@ export default defineConfig({
   webServer: {
     command: "node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3217",
     url: origin,
-    reuseExistingServer: false,
+    // An explicitly managed local server avoids Windows process-tree teardown stalls.
+    reuseExistingServer: process.env.SKILLSWAP_E2E_REUSE_SERVER === "1",
     timeout: 120_000,
     env: { ...process.env, APP_URL: origin, JWT_SECRET: "synthetic browser test secret at least 32 bytes" },
   },
