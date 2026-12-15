@@ -3,7 +3,7 @@ Update after every meaningful implementation change.
 ## Current Phase
 Application foundation initialized. An existing Git repository contains the context package. Deadline 17 Dec 2026.
 ## Current Goal
-Implement session scheduling, locking, rescheduling, cancellation and mutual completion (unit 08).
+Implement reviews and publication rules (unit 09).
 ## Completed
 - Context package committed in the existing Git repository before implementation.
 - 01: Next.js 16.5.1 / React 19.3.1 / TypeScript / Tailwind 4.3.3 foundation, shadcn configuration, basic responsive shell, scripts, environment example and CI workflow added. Impeccable installed project-locally at Hanzala's request.
@@ -13,6 +13,7 @@ Implement session scheduling, locking, rescheduling, cancellation and mutual com
 - 05: Marketplace posts, public member/post discovery and search, and bookmarks implemented and verified locally.
 - 06: Reciprocal matching, explanations and optional delivery/location filters implemented and verified locally.
 - 07: Proposal negotiation, immutable history, expiry and cancellation implemented and verified locally.
+- 08: Session scheduling, ordered locking, rescheduling, cancellation and mutual completion implemented and verified locally.
 ## In Progress
 - No unit currently in progress.
 ## Next Up
@@ -24,7 +25,7 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 - [x] 05 Marketplace CRUD, public discovery/search and bookmarks.
 - [x] 06 Reciprocal matching and explanations.
 - [x] 07 Proposal negotiation/history and expiry.
-- [ ] 08 Session scheduling, locking, rescheduling, cancellation and mutual completion.
+- [x] 08 Session scheduling, locking, rescheduling, cancellation and mutual completion.
 - [ ] 09 Reviews and publication rules.
 - [ ] 10 Notifications, email outbox retries, preferences and reminders.
 - [ ] 11 Reports, admin moderation, audit, appeals and analytics.
@@ -33,6 +34,7 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 - [ ] 14 Vercel deployment preparation, production migration plan and smoke test after explicit authorization; verify trusted proxy/IP, SMTP connectivity and job scheduling on the actual deployment.
 - [ ] 15 Final demo/viva notes, acceptance evidence and unresolved limitations.
 ## Open Questions
+- The local PostgreSQL server defaults to Asia/Karachi. Unit 08 found that the Prisma PostgreSQL adapter can interpret timestamp parameters using the connection timezone, shifting persisted UTC instants. App and local tool connections now set UTC; verify this on the actual production connection in unit 14. The local development database had no members, proposals, sessions, auth sessions or outbox records when checked; existing catalog timestamps were not modified.
 - Verify the actual Vercel deployment's proxy topology and platform-provided client IP header before enabling public authentication. The local signed loopback proxy is implemented and smoke-tested; arbitrary forwarding headers remain untrusted.
 - Neon connection limits, production TLS and direct migration connection details.
 - Production SMTP connectivity and scheduler cadence/plan.
@@ -50,6 +52,7 @@ Execute first unchecked unit only per open-ended session. Each unit includes rel
 13 Dec 2026: At Hanzala's request, SMTP over TLS replaces Resend for transactional email. SMTP does not guarantee provider-side idempotency; a timeout or expired lease can cause duplicate delivery despite stable Message-IDs.
 13 Dec 2026: With Hanzala's approval, defer Vercel-specific authentication, SMTP and scheduling verification to unit 14 because no deployment exists yet; unit 03 completion is based on local verification.
 ## Session Notes
+15 Dec 2026, unit 08 completed locally: added participant-only session creation, confirmation, cancellation, versioned rescheduling, mutual completion and week/month views. Ordered member locks serialize clashes and preserve the original booking until a reschedule is approved; events and outbox records are written transactionally for unit 10 delivery. An isolated database test exposed a pre-existing Prisma/PostgreSQL timezone issue: connections now explicitly use UTC, and a raw database assertion verifies the stored instant across a repeated daylight-saving hour. No existing catalog timestamps were changed. Lint, typecheck, 29 unit tests, 56 isolated PostgreSQL integration tests and build passed. A full browser run passed 18 tests, including isolated real-data matching, proposal and scheduling flows; after UI review fixes, three focused session browser tests passed, including the real-data flow, with fixtures removed. Mobile dark and desktop light were visually reviewed; the independent verdict pass cleared the two identified feedback and pagination issues. The Impeccable context launcher remained unavailable. No migration, production data change, deployment or real email occurred.
 15 Dec 2026, unit 07 completed: added participant-only proposal creation, inbox, revision history, accept/reject/counter/withdraw/cancel actions and seven-day expiry. Proposal changes atomically queue in-app and email events; delivery and notification UI remain unit 10. Reads enforce expiry immediately, actions persist expiry, and the existing protected job persists expired proposals in bounded batches when invoked; scheduler cadence remains unit 14. Linked sessions are cancelled atomically under ordered member locks. Lint, typecheck, 29 unit tests, 53 isolated PostgreSQL integration tests and build passed; the expanded proposal integration test also passed after adding cancellation and expiry-job coverage. The full mocked browser run passed 13 tests with the optional real-data matching case skipped; subsequent focused browser runs passed two mocked proposal tests and a real isolated-database send/counter/accept flow, with fixtures removed. An initial real browser run timed out while Next compiled the action route, then passed with a longer assertion timeout. Mobile dark and desktop light layouts were visually reviewed; review fixes exposed current terms before acceptance and distinguished successful actions from refresh failures. The Impeccable launcher remained unavailable; written guidance and an independent UI review were used. No migration, production data change, deployment or real email occurred.
 15 Dec 2026, unit 06 completed: added the verified-member ranked matches list, optional delivery/location filters, explanation UI and the user-approved default of including all active other members. Lint, typecheck, 26 unit tests, 51 isolated PostgreSQL integration tests and build passed. A full Playwright run passed 13 tests including a real isolated-database browser match and fixture cleanup; mobile and desktop light/dark mocked states were visually reviewed. An initial combined run timed out while Next compiled the detail route; a rerun passed with a longer assertion timeout. The default Playwright-managed server stalled at teardown; the documented explicit local-server reuse workaround exited cleanly. The prior index-plan assertion was corrected to verify index usability without requiring PostgreSQL to pick a particular index for a tiny table. Matching computes rankings on demand across all qualifying members; performance at demo scale and larger populations has not been load-tested and remains part of unit 13. No production data or migration was changed.
 14 Dec 2026, unit 06 in progress: implemented the documented reciprocal skill and seven-day UTC availability calculations, including timezone/DST-aware shared slots, and a verified-member match detail endpoint with active-member and self-match checks. Lint, typecheck, all 26 unit tests, the focused isolated PostgreSQL integration test and build passed. The full integration suite had 49 passes and one failure: the existing database index-plan test expected ServicePost_skillId_status_idx, but PostgreSQL selected ServicePost_memberId_status_idx. All 11 existing browser cases reported passing, but the runner stalled during teardown and was interrupted. Recommendation eligibility, list endpoint, interface, end-to-end checks and full unit verification remain outstanding pending the delivery/location decision. No migration was applied.

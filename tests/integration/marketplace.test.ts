@@ -22,7 +22,7 @@ function valid() { return { skillId, kind: "OFFER", title: `Learn ${suffix}`, sc
 
 describe("marketplace posts and bookmarks", () => {
   beforeAll(async () => {
-    db = new PrismaClient({ adapter: new PrismaPg({ connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 5, connectionTimeoutMillis: 5000 }) });
+    db = new PrismaClient({ adapter: new PrismaPg({ options: "-c timezone=UTC", connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 5, connectionTimeoutMillis: 5000 }) });
     const [member, other] = await Promise.all(["owner", "other"].map((label) => db.member.create({ data: { email: `${label}-${suffix}@example.invalid`, name: label, passwordHash: "test-only", timezone: "UTC", verifiedAt: new Date() } })));
     memberId = member.id; otherId = other.id;
     const sessions = await Promise.all([createSession(db, memberId, member.passwordHash), createSession(db, otherId, other.passwordHash)]);

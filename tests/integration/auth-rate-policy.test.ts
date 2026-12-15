@@ -23,7 +23,7 @@ function track(action: AuthRateLimitAction, kind: "ip" | "email" | "token", subj
 
 describe("authentication rate-limit policy", () => {
   beforeAll(() => {
-    db = new PrismaClient({ adapter: new PrismaPg({ connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 5, connectionTimeoutMillis: 5000 }) });
+    db = new PrismaClient({ adapter: new PrismaPg({ options: "-c timezone=UTC", connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 5, connectionTimeoutMillis: 5000 }) });
   });
   afterAll(async () => {
     if (!db) return;

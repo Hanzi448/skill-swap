@@ -18,7 +18,7 @@ const req = (method: string, cookie: string, input?: unknown, origin = appUrl) =
 
 describe("proposal transactions and API", () => {
   beforeAll(async () => {
-    db = new PrismaClient({ adapter: new PrismaPg({ connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 5, connectionTimeoutMillis: 5000 }) });
+    db = new PrismaClient({ adapter: new PrismaPg({ options: "-c timezone=UTC", connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 5, connectionTimeoutMillis: 5000 }) });
     const members = await Promise.all(["a", "b", "outside"].map((name) => db.member.create({ data: { email: `proposal-${name}-${suffix}@example.invalid`, name, passwordHash: "test-only", timezone: "UTC", verifiedAt: new Date(), remoteOk: true } })));
     [memberA, memberB, outsider] = members.map((member) => member.id);
     for (const member of members) {

@@ -19,7 +19,7 @@ try {
   const { PrismaClient } = await vite.ssrLoadModule("/src/generated/prisma/client.ts");
   const { approvedCatalogInput, seedApprovedCatalog } = await vite.ssrLoadModule("/prisma/seed-catalog.ts");
   approvedCatalogInput.parse(catalog);
-  db = new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 1, connectionTimeoutMillis: 5000 }) });
+  db = new PrismaClient({ adapter: new PrismaPg({ options: "-c timezone=UTC", connectionString, max: 1, connectionTimeoutMillis: 5000 }) });
   await db.$transaction((tx) => seedApprovedCatalog(tx, catalog));
   process.stdout.write("Approved local catalog entries added; existing records were not changed.\n");
 } catch {

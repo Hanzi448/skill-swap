@@ -16,7 +16,7 @@ const request = (session = cookie) => new Request("https://app.example.invalid/a
 
 describe("match detail authorization and explanations", () => {
   beforeAll(async () => {
-    db = new PrismaClient({ adapter: new PrismaPg({ connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 5, connectionTimeoutMillis: 5000 }) });
+    db = new PrismaClient({ adapter: new PrismaPg({ options: "-c timezone=UTC", connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 5, connectionTimeoutMillis: 5000 }) });
     const viewer = await db.member.create({ data: { email: `match-viewer-${suffix}@example.invalid`, name: "Viewer", passwordHash: "test-only", timezone: "UTC", verifiedAt: new Date() } });
     const candidate = await db.member.create({ data: { email: `match-candidate-${suffix}@example.invalid`, name: "Candidate", passwordHash: "test-only", timezone: "UTC", verifiedAt: new Date(), location: `City ${suffix}`, remoteOk: true } });
     const other = await db.member.create({ data: { email: `match-other-${suffix}@example.invalid`, name: "Other", passwordHash: "test-only", timezone: "UTC", location: `City ${suffix}`, onsiteOk: true } });

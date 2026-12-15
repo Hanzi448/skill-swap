@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { canAct, effectiveStatus } from "../../../features/proposals/rules";
 import { proposalAction, proposalCreate, proposalTerms } from "../../validation/proposal";
 import { lockMember } from "../auth/sessions";
+import { retryTransaction } from "../sessions/service";
 
 type Terms = z.infer<typeof proposalTerms>;
 type Create = z.infer<typeof proposalCreate>;
@@ -67,7 +68,7 @@ async function event(tx: Tx, recipientId: string, proposalId: string, key: strin
 
 export async function createProposal(db: PrismaClient, actorId: string, input: Create, now = new Date()) {
   if (actorId === input.recipientId) throw new ProposalError("NOT_FOUND");
-  return db.$transaction(async (tx) => {
+  return retryTransaction(db, async (tx) => {
     await lockMembers(tx, [actorId, input.recipientId]);
     if (!await ready(tx, actorId)) throw new ProposalError("INCOMPLETE");
     if (!await ready(tx, input.recipientId)) throw new ProposalError("NOT_FOUND");
@@ -85,7 +86,7 @@ export async function createProposal(db: PrismaClient, actorId: string, input: C
 }
 
 export async function actOnProposal(db: PrismaClient, actorId: string, id: string, input: Action, now = new Date()) {
-  const result = await db.$transaction(async (tx) => {
+  const result = await retryTransaction(db, async (tx) => {
     const initial = await tx.proposal.findFirst({ where: { id, OR: [{ memberAId: actorId }, { memberBId: actorId }] }, select: { memberAId: true, memberBId: true } });
     if (!initial) throw new ProposalError("NOT_FOUND");
     await lockMembers(tx, [initial.memberAId, initial.memberBId]);
@@ -107,6 +108,7 @@ export async function actOnProposal(db: PrismaClient, actorId: string, id: strin
       const status = input.action === "ACCEPT" ? "ACCEPTED" : input.action === "REJECT" ? "REJECTED" : input.action === "WITHDRAW" ? "WITHDRAWN" : "CANCELLED";
       if (input.action === "CANCEL" && root.session && root.session.status !== "CANCELLED") {
         await tx.session.update({ where: { id: root.session.id }, data: { status: "CANCELLED", version: { increment: 1 } } });
+        await tx.rescheduleRequest.updateMany({ where: { sessionId: root.session.id, status: "PENDING" }, data: { status: "WITHDRAWN" } });
       }
       await tx.proposal.update({ where: { id }, data: { status, ...(status === "ACCEPTED" ? { acceptedAt: now } : {}) } });
       await event(tx, otherId, id, `${status.toLowerCase()}/${root.currentRevision.id}`, `Your proposal was ${status.toLowerCase()}.`, now);

@@ -36,7 +36,7 @@ const localDate = (value: string | null) => {
 };
 
 export function MarketShell({ children }: { children: React.ReactNode }) {
-  return <div className="shell"><header className="site-header"><Link className="wordmark" href="/" aria-label="SkillSwap home"><span className="wordmark-symbol" aria-hidden="true">S</span>SkillSwap<span className="wordmark-period">.</span></Link><nav className="home-auth-nav" aria-label="Account"><Link href="/marketplace">Marketplace</Link><Link href="/matches">Matches</Link><Link href="/proposals">Proposals</Link><Link href="/profile">Profile</Link><Link href="/login">Sign in</Link></nav></header><main id="main-content" className="profile-main">{children}</main><footer className="site-footer"><span>SkillSwap</span><span>Better together.</span></footer></div>;
+  return <div className="shell"><header className="site-header"><Link className="wordmark" href="/" aria-label="SkillSwap home"><span className="wordmark-symbol" aria-hidden="true">S</span>SkillSwap<span className="wordmark-period">.</span></Link><nav className="home-auth-nav" aria-label="Account"><Link href="/marketplace">Marketplace</Link><Link href="/matches">Matches</Link><Link href="/proposals">Proposals</Link><Link href="/sessions">Sessions</Link><Link href="/profile">Profile</Link><Link href="/login">Sign in</Link></nav></header><main id="main-content" className="profile-main">{children}</main><footer className="site-footer"><span>SkillSwap</span><span>Better together.</span></footer></div>;
 }
 
 function PostList({ posts, action }: { posts: Post[]; action?: (post: Post) => React.ReactNode }) {

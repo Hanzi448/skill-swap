@@ -165,6 +165,11 @@ h1 span { color: var(--primary); }
 .profile-subform > p { margin: -.6rem 0 0; font-size: .875rem; }
 .profile-feedback:not(:empty) { position: sticky; top: 1rem; z-index: 2; margin-bottom: 1.25rem; padding: .8rem 1rem; border: 1px solid var(--border); border-radius: .6rem; background: var(--card); }
 .profile-feedback p { margin: 0; }
+.session-feedback:not(:empty) { margin-bottom: 1.5rem; padding: .8rem 1rem; border: 1px solid var(--border); border-radius: .6rem; background: var(--card); }
+.session-feedback p { margin: 0; }
+.session-calendar-controls [aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.session-list .profile-options button { min-height: 44px; }
+.session-list .profile-form .profile-button { min-height: 44px; padding: .65rem 1rem; border: 1px solid var(--primary); border-radius: .6rem; background: var(--primary); color: var(--primary-foreground); }
 .market-subheading { margin: 2rem 0 1rem !important; }
 .market-pagination { margin: 1rem 0; }
 .match-list .match-row { display: block; padding: 1.25rem 0; }

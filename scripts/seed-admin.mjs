@@ -23,7 +23,7 @@ try {
   vite = await createServer({ configFile: "vitest.config.mts", server: { middlewareMode: true }, appType: "custom", logLevel: "silent" });
   const { PrismaClient } = await vite.ssrLoadModule("/src/generated/prisma/client.ts");
   const { seedAdmin } = await vite.ssrLoadModule("/src/lib/server/auth/admin-seed.ts");
-  db = new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 1, connectionTimeoutMillis: 5000 }) });
+  db = new PrismaClient({ adapter: new PrismaPg({ options: "-c timezone=UTC", connectionString, max: 1, connectionTimeoutMillis: 5000 }) });
   const result = await seedAdmin(db, { name: "Administrator", email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD }, process.env.JWT_SECRET);
   if (result === "conflict") {
     process.stderr.write("Admin seed refused: the account already belongs to a member.\n");

@@ -17,7 +17,7 @@ const memberData = () => ({
 describe("PostgreSQL database constraints", () => {
   beforeAll(() => {
     const url = isolatedTestDatabaseUrl(process.env.DATABASE_URL);
-    client = new PrismaClient({ adapter: new PrismaPg({ connectionString: url, max: 2, connectionTimeoutMillis: 5000 }) });
+    client = new PrismaClient({ adapter: new PrismaPg({ options: "-c timezone=UTC", connectionString: url, max: 2, connectionTimeoutMillis: 5000 }) });
   });
 
   afterAll(async () => {

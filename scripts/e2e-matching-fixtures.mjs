@@ -9,7 +9,7 @@ import { isolatedTestDatabaseUrl } from "../src/lib/database-url.ts";
 config({ path: ".env.local", quiet: true }); config({ quiet: true });
 const vite = await createServer({ configFile: "vitest.config.mts", server: { middlewareMode: true }, appType: "custom", logLevel: "silent" });
 const { PrismaClient } = await vite.ssrLoadModule("/src/generated/prisma/client.ts");
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 2, connectionTimeoutMillis: 5000 }) });
+const db = new PrismaClient({ adapter: new PrismaPg({ options: "-c timezone=UTC", connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 2, connectionTimeoutMillis: 5000 }) });
 const created = { memberIds: [], categoryId: "", suffix: "" };
 async function cleanup(fixture) {
   if (!/^[0-9a-f-]{36}$/i.test(fixture.suffix)) throw new Error("Invalid fixture suffix.");

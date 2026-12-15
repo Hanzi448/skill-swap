@@ -25,7 +25,7 @@ function handler(action: Parameters<typeof createProfileHandler>[0]) { return cr
 
 describe("profile, skills and availability", () => {
   beforeAll(async () => {
-    db = new PrismaClient({ adapter: new PrismaPg({ connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 5, connectionTimeoutMillis: 5000 }) });
+    db = new PrismaClient({ adapter: new PrismaPg({ options: "-c timezone=UTC", connectionString: isolatedTestDatabaseUrl(process.env.DATABASE_URL), max: 5, connectionTimeoutMillis: 5000 }) });
     const [member, other] = await Promise.all(emails.map((email) => db.member.create({ data: { email, name: "Test member", passwordHash: "test-only", timezone: "UTC", verifiedAt: new Date() } })));
     memberId = member.id; otherId = other.id;
     const sessions = await Promise.all([createSession(db, memberId, member.passwordHash), createSession(db, otherId, other.passwordHash)]);
