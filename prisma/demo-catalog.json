@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Technology",
+    "skills": ["Demo: Frontend Development", "Demo: Backend Development", "Demo: Mobile Development", "Demo: Database Design", "Demo: Cybersecurity", "Demo: Cloud Computing", "Demo: Software Testing", "Demo: DevOps", "Demo: Machine Learning", "Demo: Spreadsheet Automation"]
+  },
+  {
+    "name": "Design",
+    "skills": ["Demo: Illustration", "Demo: Logo Design", "Demo: Typography", "Demo: Motion Design", "Demo: Video Editing", "Demo: Product Design", "Demo: Presentation Design", "Demo: Photo Editing", "Demo: Design Research", "Demo: 3D Modeling"]
+  },
+  {
+    "name": "Languages",
+    "skills": ["Demo: Arabic Conversation", "Demo: French Conversation", "Demo: Spanish Conversation", "Demo: German Conversation", "Demo: Japanese Conversation", "Demo: English Conversation", "Demo: Urdu Conversation", "Demo: Translation Practice", "Demo: Creative Writing", "Demo: Proofreading"]
+  },
+  {
+    "name": "Business",
+    "skills": ["Demo: Business Planning", "Demo: Public Speaking", "Demo: Market Research", "Demo: Social Media Strategy", "Demo: Financial Planning", "Demo: Entrepreneurship", "Demo: Customer Research", "Demo: Negotiation", "Demo: Time Management", "Demo: Resume Writing"]
+  }
+]
