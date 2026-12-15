@@ -14,14 +14,15 @@ export async function queueMediaDeletion(tx: Prisma.TransactionClient, publicId:
 }
 
 /** Process a bounded batch. A failed request remains queued with backoff. */
-export async function processMediaCleanup(db: PrismaClient, provider: Destroyer, limit: number, now = new Date()) {
+export async function processMediaCleanup(db: PrismaClient, provider: Destroyer, limit: number, now?: Date, memberId?: string) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 20) throw new Error("Invalid batch size");
   const summary = { processed: 0, deleted: 0, retrying: 0, lostLease: 0 };
   for (let index = 0; index < limit; index++) {
-    const leaseUntil = new Date(now.getTime() + leaseMs);
+    const current = now ?? new Date(), leaseUntil = new Date(current.getTime() + leaseMs);
     const asset = await db.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<{ publicId: string }[]>`SELECT "publicId" FROM "MediaAsset"
-        WHERE ((status IN ('STAGED', 'DELETE_PENDING') AND "cleanupAt" <= ${now}) OR (status = 'DELETING' AND "leaseUntil" <= ${now}))
+        WHERE ((status IN ('STAGED', 'DELETE_PENDING') AND "cleanupAt" <= ${current}) OR (status = 'DELETING' AND "leaseUntil" <= ${current}))
+          AND (${memberId ?? null}::text IS NULL OR "memberId" = ${memberId ?? null})
         ORDER BY "cleanupAt", "publicId" LIMIT 1 FOR UPDATE SKIP LOCKED`;
       if (!rows.length) return null;
       return tx.mediaAsset.update({ where: { publicId: rows[0].publicId }, data: { status: "DELETING", leaseUntil, attempts: { increment: 1 } } });
@@ -35,7 +36,7 @@ export async function processMediaCleanup(db: PrismaClient, provider: Destroyer,
       if (result.count) summary.deleted++; else summary.lostLease++;
     } else {
       const delay = Math.min(24 * 60 * 60_000, 60_000 * 2 ** Math.min(asset.attempts - 1, 10));
-      const result = await db.mediaAsset.updateMany({ where, data: { status: "DELETE_PENDING", leaseUntil: null, cleanupAt: new Date(now.getTime() + delay) } });
+      const result = await db.mediaAsset.updateMany({ where, data: { status: "DELETE_PENDING", leaseUntil: null, cleanupAt: new Date(current.getTime() + delay) } });
       if (result.count) summary.retrying++; else summary.lostLease++;
     }
   }

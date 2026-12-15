@@ -8,6 +8,7 @@ import { createAccessToken } from "../../src/lib/server/auth/access-token";
 import { createSession } from "../../src/lib/server/auth/sessions";
 import { createMediaHandler } from "../../src/lib/server/media/handler";
 import { processMediaCleanup } from "../../src/lib/server/media/cleanup";
+import { createMediaCleanupJobHandler } from "../../src/lib/server/media/job-handler";
 import { createProfileHandler } from "../../src/lib/server/profile/handler";
 import { createMarketplaceHandler } from "../../src/lib/server/marketplace/handler";
 
@@ -68,7 +69,7 @@ describe("image ownership and cleanup", () => {
       expect((await handler(kind)(request("PUT", cookie, image), id)).status).toBe(200);
       expect((await db.mediaAsset.findUniqueOrThrow({ where: { publicId: firstKey } })).status).toBe("DELETE_PENDING");
       const destroy = vi.fn(async () => true);
-      await processMediaCleanup(db, { destroy }, 1);
+      await processMediaCleanup(db, { destroy }, 1, new Date(), owner);
       expect(destroy).toHaveBeenCalledWith(firstKey);
       expect(await db.mediaAsset.findUnique({ where: { publicId: firstKey } })).toBeNull();
     }
@@ -97,7 +98,7 @@ describe("image ownership and cleanup", () => {
     expect((await market(request("DELETE"), post)).status).toBe(204);
     expect((await db.mediaAsset.findUniqueOrThrow({ where: { publicId: portfolioKey } })).status).toBe("DELETE_PENDING");
     expect((await db.mediaAsset.findUniqueOrThrow({ where: { publicId: postKey } })).status).toBe("DELETE_PENDING");
-    const result = await processMediaCleanup(db, { destroy: async () => false }, 2);
+    const result = await processMediaCleanup(db, { destroy: async () => false }, 2, new Date(), owner);
     expect(result.retrying).toBe(2);
     const rows = await db.mediaAsset.findMany({ where: { publicId: { in: [postKey, portfolioKey] } } });
     expect(rows.every((row) => row.status === "DELETE_PENDING" && row.attempts === 1)).toBe(true);
@@ -107,5 +108,32 @@ describe("image ownership and cleanup", () => {
     upload.mockResolvedValueOnce({ ok: false });
     expect((await handler("avatar")(request("PUT", cookie, image))).status).toBe(503);
     expect(await db.mediaAsset.count({ where: { memberId: owner, status: "STAGED" } })).toBe(2);
+  });
+
+  it("processes queued cleanup without an owner filter", async ({ skip }) => {
+    if (await db.mediaAsset.count({ where: { memberId: { not: owner }, status: { in: ["STAGED", "DELETE_PENDING", "DELETING"] } } })) skip();
+    const publicId = `skill-swap/${randomUUID()}`;
+    await db.mediaAsset.create({ data: { publicId, memberId: owner, status: "DELETE_PENDING", cleanupAt: new Date(0) } });
+    const destroy = vi.fn(async () => true);
+    expect((await processMediaCleanup(db, { destroy }, 1)).deleted).toBe(1);
+    expect(destroy).toHaveBeenCalledWith(publicId);
+  });
+
+  it("protects the standalone cleanup job with the cron secret", async ({ skip }) => {
+    const destroy = vi.fn(async () => true);
+    const cronSecret = randomBytes(32).toString("hex");
+    const job = createMediaCleanupJobHandler({ db, cronSecret, provider: { destroy } });
+    expect((await job(new Request(`${origin}/api/v1/internal/media-cleanup`))).status).toBe(401);
+    expect((await job(new Request(`${origin}/api/v1/internal/media-cleanup`, { headers: { authorization: "Bearer incorrect" } }))).status).toBe(401);
+    expect(destroy).not.toHaveBeenCalled();
+    const unavailable = createMediaCleanupJobHandler({ db, cronSecret, provider: null });
+    expect((await unavailable(new Request(`${origin}/api/v1/internal/media-cleanup`, { headers: { authorization: `Bearer ${cronSecret}` } }))).status).toBe(503);
+    if (await db.mediaAsset.count({ where: { memberId: { not: owner }, status: { in: ["STAGED", "DELETE_PENDING", "DELETING"] } } })) skip();
+    const publicId = `skill-swap/${randomUUID()}`;
+    await db.mediaAsset.create({ data: { publicId, memberId: owner, status: "DELETE_PENDING", cleanupAt: new Date(0) } });
+    const response = await job(new Request(`${origin}/api/v1/internal/media-cleanup`, { headers: { authorization: `Bearer ${cronSecret}` } }));
+    expect(response.status).toBe(200);
+    expect(destroy).toHaveBeenCalledWith(publicId);
+    expect(await db.mediaAsset.findUnique({ where: { publicId } })).toBeNull();
   });
 });
