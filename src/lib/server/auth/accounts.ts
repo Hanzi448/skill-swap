@@ -3,9 +3,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "../../../generated/prisma/client";
 import { emailInput, loginInput, registerInput } from "../../validation/auth";
-import { hashPassword, verifyPassword } from "./credentials";
+import { createOpaqueToken, hashOpaqueToken, hashPassword, verifyPassword } from "./credentials";
 import { queueSecurityEmail, queueSecurityEmailInTransaction } from "./security-email";
-import { createSession } from "./sessions";
+import { createSession, lockMember } from "./sessions";
 
 // Cost-matched dummy verification avoids a cheap account-existence check on login.
 let dummyHash: Promise<string> | undefined;
@@ -34,6 +34,23 @@ export async function loginAccount(db: PrismaClient, input: unknown, now = new D
   const session = await createSession(db, member.id, member.passwordHash, now);
   if (!session) return null;
   return { session, account: { id: member.id, name: member.name, email: member.email, role: member.role, verifiedAt: member.verifiedAt } };
+}
+
+/** Separate short-lived session usable only for an account's suspension appeals. */
+export async function loginForSuspensionAppeal(db: PrismaClient, input: unknown, now = new Date()) {
+  const { email, password } = loginInput.parse(input);
+  const member = await db.member.findUnique({ where: { email } });
+  const valid = await verifyPassword(password, member?.passwordHash ?? await dummyPasswordHash());
+  if (!valid || !member || member.status !== "SUSPENDED") return null;
+  const familyId = randomUUID(), expiresAt = new Date(now.getTime() + 15 * 60_000);
+  const created = await db.$transaction(async (tx) => {
+    await lockMember(tx, member.id);
+    const current = await tx.member.findUnique({ where: { id: member.id }, select: { status: true, passwordHash: true } });
+    if (current?.status !== "SUSPENDED" || current.passwordHash !== member.passwordHash) return false;
+    await tx.authSession.create({ data: { memberId: member.id, familyId, tokenHash: hashOpaqueToken(createOpaqueToken()), expiresAt } });
+    return true;
+  });
+  return created ? { memberId: member.id, familyId, expiresAt } : null;
 }
 
 /** No result distinguishes missing, suspended, or already verified accounts. */

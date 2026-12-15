@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 
-type Account = { name: string; email: string; bio: string | null; timezone: string; location: string | null; remoteOk: boolean; onsiteOk: boolean; verifiedAt: string | null };
+type Account = { name: string; email: string; bio: string | null; timezone: string; location: string | null; remoteOk: boolean; onsiteOk: boolean; verifiedAt: string | null; role?: "MEMBER" | "ADMIN" };
 type Category = { id: string; name: string };
 type CatalogSkill = { id: string; name: string; categoryId: string };
 type MemberSkill = { id: string; kind: "OFFERED" | "WANTED"; proficiency: string; skill: { id: string; name: string; status: string; category: Category & { active: boolean } } };
@@ -107,7 +107,7 @@ export function ProfileEditor() {
   return <div className="shell">
     <header className="site-header"><Link className="wordmark" href="/" aria-label="SkillSwap home"><span className="wordmark-symbol" aria-hidden="true">S</span>SkillSwap<span className="wordmark-period">.</span></Link><Link className="auth-header-link" href="/">Back to home</Link></header>
     <main id="main-content" className="profile-main">
-      <div className="profile-heading"><div><h1>Your profile</h1><p>Tell others what you can share and when you are available.</p></div></div>
+      <div className="profile-heading"><div><h1>Your profile</h1><p>Tell others what you can share and when you are available.</p>{account.role === "ADMIN" && <Link href="/admin">Open administration</Link>}</div></div>
       <div className="profile-layout">
         <aside className="profile-sidebar" aria-label="Profile setup"><h2>Getting ready</h2><p>Complete these before making a proposal.</p><ul>{checklist.map((item) => <li key={item.label}><span aria-hidden="true" className={item.complete ? "profile-check done" : "profile-check"}>{item.complete && <Check size={13} />}</span><span>{item.label}<span className="sr-only">: {item.complete ? "complete" : "not complete"}</span></span></li>)}</ul>{!current.verifiedAt && <Link href="/resend-verification">Get a verification link</Link>}</aside>
         <div className="profile-sections">

@@ -5,7 +5,7 @@ const valid = { targetType: "POST", targetId: "c15bd67e-8241-49a5-b307-d234202e3
 
 describe("report input", () => {
   it("accepts each documented target and reason, and trims details", () => {
-    for (const targetType of ["MEMBER", "POST", "REVIEW"]) {
+    for (const targetType of ["MEMBER", "POST", "REVIEW", "APPEAL"]) {
       for (const reason of ["SPAM", "HARASSMENT", "FRAUD", "INAPPROPRIATE", "OTHER"]) {
         expect(reportInput.parse({ ...valid, targetType, reason }).details).toBe("Unwanted promotion");
       }
@@ -14,7 +14,7 @@ describe("report input", () => {
 
   it("rejects malformed targets, unsupported reasons, unsafe or oversized details and extra fields", () => {
     for (const input of [
-      { ...valid, targetType: "APPEAL" }, { ...valid, targetId: "not-a-uuid" },
+      { ...valid, targetType: "OTHER" }, { ...valid, targetId: "not-a-uuid" },
       { ...valid, reason: "OTHER_REASON" }, { ...valid, details: "   " },
       { ...valid, details: "a".repeat(2001) }, { ...valid, details: "<script>" },
       { ...valid, reporterId: valid.targetId },

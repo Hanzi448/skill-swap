@@ -119,7 +119,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         <Button className="auth-submit" type="submit" disabled={pending}>{pending ? action.pending : action.label}</Button>
       </form>
       <div className="auth-secondary">
-        {mode === "login" && <><p>New to SkillSwap? <Link href="/register">Create an account</Link></p><p>Need to verify your email? <Link href="/resend-verification">Get a new link</Link></p></>}
+        {mode === "login" && <><p>New to SkillSwap? <Link href="/register">Create an account</Link></p><p>Need to verify your email? <Link href="/resend-verification">Get a new link</Link></p><p>Suspended account? <Link href="/appeals">Appeal a suspension</Link></p></>}
         {mode === "register" && <p>Already have an account? <Link href="/login">Sign in</Link></p>}
         {mode === "verify" && <p>Link missing or expired? <Link href="/resend-verification">Get a new link</Link></p>}
         {mode === "reset" && <p>Link missing or expired? <Link href="/forgot-password">Get a new link</Link></p>}
