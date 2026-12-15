@@ -224,6 +224,10 @@ h1 span { color: var(--primary); }
 .market-list li { align-items: center; }
 .market-detail { margin-top: 2rem; }
 .market-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .site-header { flex-wrap: wrap; gap: .75rem 1.25rem; padding: .75rem 0; }
+  .home-auth-nav { flex-wrap: wrap; }
+}
 @media (max-width: 640px) {
   .site-header, .site-footer, .main-content { width: min(100% - 2rem, 1200px); }
   .site-header { flex-wrap: wrap; gap: .75rem; padding: .75rem 0; }

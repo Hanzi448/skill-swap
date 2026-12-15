@@ -15,9 +15,9 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   return (
     <div className="shell">
       <header className="site-header">
-        <Link className="wordmark" href="/" aria-label="SkillSwap home">
+        <Link className="wordmark" href="/">
           <span className="wordmark-symbol" aria-hidden="true">S</span>
-          SkillSwap<span className="wordmark-period">.</span>
+          SkillSwap<span className="wordmark-period" aria-hidden="true">.</span><span className="sr-only"> home</span>
         </Link>
         <Link className="auth-header-link" href="/">Back to home</Link>
       </header>

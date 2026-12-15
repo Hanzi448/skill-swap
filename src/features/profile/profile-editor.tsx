@@ -107,7 +107,7 @@ export function ProfileEditor() {
   const current = account;
 
   return <div className="shell">
-    <header className="site-header"><Link className="wordmark" href="/" aria-label="SkillSwap home"><span className="wordmark-symbol" aria-hidden="true">S</span>SkillSwap<span className="wordmark-period">.</span></Link><Link className="auth-header-link" href="/">Back to home</Link></header>
+    <header className="site-header"><Link className="wordmark" href="/"><span className="wordmark-symbol" aria-hidden="true">S</span>SkillSwap<span className="wordmark-period" aria-hidden="true">.</span><span className="sr-only"> home</span></Link><Link className="auth-header-link" href="/">Back to home</Link></header>
     <main id="main-content" className="profile-main">
       <div className="profile-heading"><div><h1>Your profile</h1><p>Tell others what you can share and when you are available.</p>{account.role === "ADMIN" && <Link href="/admin">Open administration</Link>}</div></div>
       <div className="profile-layout">

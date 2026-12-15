@@ -5,9 +5,9 @@ export default function Home() {
   return (
     <div className="shell">
       <header className="site-header">
-        <Link className="wordmark" href="/" aria-label="SkillSwap home">
+        <Link className="wordmark" href="/">
           <span className="wordmark-symbol" aria-hidden="true">S</span>
-          SkillSwap<span className="wordmark-period">.</span>
+          SkillSwap<span className="wordmark-period" aria-hidden="true">.</span><span className="sr-only"> home</span>
         </Link>
         <nav className="home-auth-nav" aria-label="Account"><Link href="/marketplace">Marketplace</Link><Link href="/profile">Profile</Link><Link href="/login">Sign in</Link><Link className="home-auth-primary" href="/register">Create account</Link></nav>
       </header>
