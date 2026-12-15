@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SkillSwap",
+  title: { default: "SkillSwap", template: "%s | SkillSwap" },
   description: "Exchange skills and grow together.",
 };
 

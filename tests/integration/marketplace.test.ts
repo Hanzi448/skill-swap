@@ -55,6 +55,18 @@ describe("marketplace posts and bookmarks", () => {
     expect((await handler("posts")(request("POST", valid()))).status).toBe(403);
     await db.member.update({ where: { id: memberId }, data: { verifiedAt: new Date() } });
   });
+  it("treats SQL-like search text as data and rejects HTML in post content", async () => {
+    const created = await handler("posts")(request("POST", valid()));
+    expect(created.status).toBe(201);
+    const post = (await created.json()).data;
+    createdPosts.push(post.id);
+    const query = encodeURIComponent(`' OR 1=1 -- ${suffix}`);
+    const results = await handler("posts")(request("GET", undefined, "", origin, `?q=${query}`));
+    expect(results.status).toBe(200);
+    expect((await results.json()).data).toHaveLength(0);
+    expect((await handler("post")(request("PATCH", { scope: '<img src=x onerror=alert(1)>' }), post.id)).status).toBe(400);
+    expect((await db.servicePost.findUniqueOrThrow({ where: { id: post.id } })).scope).toBe("Practice together");
+  });
   it("limits edits and soft deletion to the owner and hides closed posts", async () => {
     const created = await handler("posts")(request("POST", valid()));
     expect(created.status).toBe(201);
