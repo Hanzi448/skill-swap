@@ -4,6 +4,8 @@ import type { PrismaClient } from "../../../generated/prisma/client";
 import { authenticateRequest, isAuthorized } from "../auth/authorization";
 import { isAllowedMutationOrigin } from "../auth/origin";
 import { lockMember } from "../auth/sessions";
+import { queueMediaDeletion } from "../media/cleanup";
+import { mediaUrl } from "../media/handler";
 import { availabilityInput, memberSkillInput, normalizeAvailability, portfolioInput, portfolioPatchInput, profileInput, skillRequestInput } from "../../validation/profile";
 
 type Action = "profile" | "skills" | "skill" | "portfolio" | "portfolio-item" | "availability" | "catalog-skills" | "categories" | "request-skill";
@@ -13,6 +15,10 @@ const fail = (status: number, code: string, message: string) => Response.json({ 
 const invalid = () => fail(400, "INVALID_INPUT", "Invalid request.");
 const missing = () => fail(404, "NOT_FOUND", "The item was not found.");
 const success = (data: unknown, status = 200) => Response.json({ data }, { status, headers });
+const portfolioDto = (item: { imageKey: string | null; id: string; title: string; description: string; link: string }) => {
+  const { imageKey, ...rest } = item;
+  return { ...rest, imageUrl: mediaUrl(imageKey, process.env.CLOUDINARY_CLOUD_NAME) };
+};
 
 async function body(request: Request): Promise<unknown> {
   if (!request.body) return null;
@@ -72,8 +78,9 @@ export function createProfileHandler(action: Action, deps: Dependencies) {
       if (action === "profile" && method === "PATCH") {
         const parsed = profileInput.safeParse(await body(request));
         if (!parsed.success) return invalid();
-        const data = await deps.db.member.update({ where: { id: memberId }, data: parsed.data, select: { id: true, email: true, name: true, bio: true, timezone: true, location: true, remoteOk: true, onsiteOk: true, role: true, verifiedAt: true } });
-        return success(data);
+        const data = await deps.db.member.update({ where: { id: memberId }, data: parsed.data, select: { id: true, email: true, name: true, bio: true, timezone: true, location: true, remoteOk: true, onsiteOk: true, role: true, verifiedAt: true, avatarKey: true } });
+        const { avatarKey, ...account } = data;
+        return success({ ...account, avatarUrl: mediaUrl(avatarKey, process.env.CLOUDINARY_CLOUD_NAME) });
       }
       if (action === "skills" && method === "GET") {
         const pagination = pageParams(request);
@@ -104,15 +111,15 @@ export function createProfileHandler(action: Action, deps: Dependencies) {
         if (!pagination) return invalid();
         const { page, limit } = pagination;
         const [data, total] = await deps.db.$transaction([
-          deps.db.portfolioItem.findMany({ where: { memberId }, select: { id: true, title: true, description: true, link: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], skip: (page - 1) * limit, take: limit }),
+          deps.db.portfolioItem.findMany({ where: { memberId }, select: { id: true, title: true, description: true, link: true, imageKey: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], skip: (page - 1) * limit, take: limit }),
           deps.db.portfolioItem.count({ where: { memberId } }),
         ]);
-        return Response.json({ data, meta: { page, limit, total } }, { headers });
+        return Response.json({ data: data.map(portfolioDto), meta: { page, limit, total } }, { headers });
       }
       if (action === "portfolio" && method === "POST") {
         const parsed = portfolioInput.safeParse(await body(request));
         if (!parsed.success) return invalid();
-        return success(await deps.db.portfolioItem.create({ data: { ...parsed.data, memberId }, select: { id: true, title: true, description: true, link: true } }), 201);
+        return success(portfolioDto(await deps.db.portfolioItem.create({ data: { ...parsed.data, memberId }, select: { id: true, title: true, description: true, link: true, imageKey: true } })), 201);
       }
       if (action === "portfolio-item" && method === "PATCH") {
         const parsed = portfolioPatchInput.safeParse(await body(request));
@@ -120,12 +127,20 @@ export function createProfileHandler(action: Action, deps: Dependencies) {
         if (!id) return missing();
         const updated = await deps.db.portfolioItem.updateMany({ where: { id, memberId }, data: parsed.data });
         if (!updated.count) return missing();
-        return success(await deps.db.portfolioItem.findFirst({ where: { id, memberId }, select: { id: true, title: true, description: true, link: true } }));
+        const item = await deps.db.portfolioItem.findFirst({ where: { id, memberId }, select: { id: true, title: true, description: true, link: true, imageKey: true } });
+        return item ? success(portfolioDto(item)) : missing();
       }
       if (action === "portfolio-item" && method === "DELETE") {
         if (!id) return missing();
-        const removed = await deps.db.portfolioItem.deleteMany({ where: { id, memberId } });
-        return removed.count ? new Response(null, { status: 204, headers }) : missing();
+        const removed = await deps.db.$transaction(async (tx) => {
+          await lockMember(tx, memberId);
+          const item = await tx.portfolioItem.findFirst({ where: { id, memberId }, select: { imageKey: true } });
+          if (!item) return false;
+          await queueMediaDeletion(tx, item.imageKey, memberId);
+          await tx.portfolioItem.delete({ where: { id } });
+          return true;
+        });
+        return removed ? new Response(null, { status: 204, headers }) : missing();
       }
       if (action === "availability" && method === "GET") {
         return success(await deps.db.availability.findMany({ where: { memberId }, select: { weekday: true, startMinute: true, endMinute: true }, orderBy: [{ weekday: "asc" }, { startMinute: "asc" }] }));

@@ -33,10 +33,11 @@ function signature(params: Record<string, string>, secret: string) {
 export function createCloudinaryClient(config: Config, fetcher: typeof fetch = fetch) {
   const base = `https://api.cloudinary.com/v1_1/${config.cloudName}/image`;
   return {
-    async upload(bytes: Uint8Array) {
+    async upload(bytes: Uint8Array, reservedId = `skill-swap/${randomUUID()}`) {
       const type = imageType(bytes);
       if (!type) return { ok: false as const, reason: "invalid_image" as const };
-      const publicId = `skill-swap/${randomUUID()}`;
+      if (!/^skill-swap\/[0-9a-f-]{36}$/.test(reservedId)) return { ok: false as const, reason: "invalid_image" as const };
+      const publicId = reservedId;
       const params = { allowed_formats: "jpg,png,webp", overwrite: "false", public_id: publicId, timestamp: String(Math.floor(Date.now() / 1000)) };
       const form = new FormData();
       for (const [key, value] of Object.entries(params)) form.set(key, value);

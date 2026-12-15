@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Prisma, PrismaClient } from "../../../generated/prisma/client";
 import { paginationInput } from "../../validation/marketplace";
 import { availabilityFields, availableMemberIds, validAvailability } from "./availability-search";
+import { mediaUrl } from "../media/handler";
 
 const headers = { "Cache-Control": "no-store" };
 const fail = (status: number, code: string, message: string) => Response.json({ error: { code, message } }, { status, headers });
@@ -11,7 +12,11 @@ const filters = paginationInput.extend({
   mode: z.enum(["REMOTE", "ONSITE"]).optional(), kind: z.enum(["OFFER", "REQUEST"]).optional(), location: z.string().trim().max(255).optional(),
   ...availabilityFields,
 }).strict();
-const publicMember = { id: true, name: true, bio: true, location: true, remoteOk: true, onsiteOk: true } satisfies Prisma.MemberSelect;
+const publicMember = { id: true, name: true, bio: true, location: true, remoteOk: true, onsiteOk: true, avatarKey: true } satisfies Prisma.MemberSelect;
+const memberDto = <T extends { avatarKey: string | null }>(member: T) => {
+  const { avatarKey, ...rest } = member;
+  return { ...rest, avatarUrl: mediaUrl(avatarKey, process.env.CLOUDINARY_CLOUD_NAME) };
+};
 
 export function createMemberDiscoveryHandler(db: PrismaClient) {
   return async (request: Request, id?: string): Promise<Response> => {
@@ -26,14 +31,15 @@ export function createMemberDiscoveryHandler(db: PrismaClient) {
         const data = await db.member.findFirst({ where: { id, status: "ACTIVE" }, select: {
           ...publicMember,
           skills: { where: { skill: { status: "APPROVED", category: { active: true } } }, select: { kind: true, proficiency: true, skill: { select: { id: true, name: true, category: { select: { id: true, name: true } } } } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], skip: (skillsPage - 1) * limit, take: limit },
-          portfolio: { select: { id: true, title: true, description: true, link: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], skip: (portfolioPage - 1) * limit, take: limit },
+          portfolio: { select: { id: true, title: true, description: true, link: true, imageKey: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], skip: (portfolioPage - 1) * limit, take: limit },
         } });
         if (!data) return fail(404, "NOT_FOUND", "The member was not found.");
         const [skillsTotal, portfolioTotal] = await db.$transaction([
           db.memberSkill.count({ where: { memberId: id, skill: { status: "APPROVED", category: { active: true } } } }),
           db.portfolioItem.count({ where: { memberId: id } }),
         ]);
-        return Response.json({ data, meta: { skills: { page: skillsPage, limit, total: skillsTotal }, portfolio: { page: portfolioPage, limit, total: portfolioTotal } } }, { headers });
+        const { portfolio, ...member } = data;
+        return Response.json({ data: { ...memberDto(member), portfolio: portfolio.map(({ imageKey, ...item }) => ({ ...item, imageUrl: mediaUrl(imageKey, process.env.CLOUDINARY_CLOUD_NAME) })) }, meta: { skills: { page: skillsPage, limit, total: skillsTotal }, portfolio: { page: portfolioPage, limit, total: portfolioTotal } } }, { headers });
       }
       const params = new URL(request.url).searchParams;
       if ([...params.keys()].some((key) => params.getAll(key).length !== 1)) return fail(400, "INVALID_INPUT", "Invalid request.");
@@ -54,7 +60,7 @@ export function createMemberDiscoveryHandler(db: PrismaClient) {
         db.member.findMany({ where, select: publicMember, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (page - 1) * limit, take: limit }),
         db.member.count({ where }),
       ]);
-      return Response.json({ data, meta: { page, limit, total } }, { headers });
+      return Response.json({ data: data.map(memberDto), meta: { page, limit, total } }, { headers });
     } catch { return fail(500, "INTERNAL_ERROR", "The request could not be completed."); }
   };
 }

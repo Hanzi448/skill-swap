@@ -93,4 +93,16 @@ describe("proposal transactions and API", () => {
     expect(await expireProposals(db, 1, new Date(), second.id)).toBe(1);
     expect((await db.proposal.findUniqueOrThrow({ where: { id: second.id } })).status).toBe("EXPIRED");
   });
+  it("allows only the current author to withdraw a pending proposal", async () => {
+    const deps = { db, secret, appUrl }, collection = createProposalHandler("collection", deps), action = createProposalHandler("actions", deps);
+    const created = await collection(req("POST", cookies[0], { ...terms(), recipientId: memberB }));
+    expect(created.status).toBe(201);
+    const proposal = (await created.json()).data;
+    const withdraw = { action: "WITHDRAW", expectedRevisionId: proposal.currentRevisionId };
+    expect((await action(req("POST", cookies[1], withdraw), proposal.id)).status).toBe(409);
+    expect((await action(req("POST", cookies[2], withdraw), proposal.id)).status).toBe(404);
+    expect((await action(req("POST", cookies[0], withdraw), proposal.id)).status).toBe(200);
+    expect((await db.proposal.findUniqueOrThrow({ where: { id: proposal.id } })).status).toBe("WITHDRAWN");
+    expect((await action(req("POST", cookies[0], withdraw), proposal.id)).status).toBe(409);
+  });
 });

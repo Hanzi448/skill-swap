@@ -87,6 +87,13 @@ enum OutboxStatus {
   FAILED
 }
 
+enum MediaAssetStatus {
+  STAGED
+  ACTIVE
+  DELETE_PENDING
+  DELETING
+}
+
 enum ReportReason {
   SPAM
   HARASSMENT
@@ -142,8 +149,23 @@ model Member {
   reportsTargeting Report[]                @relation("ReportTargetMember")
   reportsResolved  Report[]                @relation("ReportResolver")
   auditLogs        AuditLog[]
+  mediaAssets      MediaAsset[]
 
   @@index([status, role])
+}
+
+model MediaAsset {
+  publicId    String           @id @db.VarChar(128)
+  memberId    String           @db.Char(36)
+  status      MediaAssetStatus @default(STAGED)
+  cleanupAt   DateTime         @db.Timestamptz(3)
+  leaseUntil  DateTime?        @db.Timestamptz(3)
+  attempts    Int              @default(0)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  member      Member           @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@index([status, cleanupAt])
+  @@index([memberId])
 }
 
 model AuthSession {

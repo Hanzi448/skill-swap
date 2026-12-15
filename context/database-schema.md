@@ -10,6 +10,7 @@ Logical Prisma/PostgreSQL contract; implement migrations only in authorized unit
 | Skill | categoryId, name, status PENDING/APPROVED/REJECTED, requestedById? | unique category/name; status |
 | MemberSkill | memberId, skillId, kind OFFERED/WANTED, proficiency | unique member/skill/kind; skill/kind |
 | PortfolioItem | memberId, title, description, link, imageKey? | member |
+| MediaAsset | publicId, memberId, status STAGED/ACTIVE/DELETE_PENDING/DELETING, cleanupAt, leaseUntil?, attempts | publicId unique; member/status cleanup indexes; restrict member deletion until assets are cleaned |
 | Availability | memberId, weekday 0–6 (Monday=0), startMinute, endMinute | unique member/day/start/end; 0<=start<end<=1440 |
 | ServicePost | memberId, skillId, kind, title, scope, durationMinutes, mode, location?, imageKey?, status OPEN/CLOSED/HIDDEN/DELETED, expiresAt? | skill/status, member/status, expiry |
 | Bookmark | memberId, postId | unique member/post |

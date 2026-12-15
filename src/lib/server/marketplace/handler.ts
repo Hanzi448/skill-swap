@@ -5,6 +5,9 @@ import type { Prisma, PrismaClient } from "../../../generated/prisma/client";
 import { paginationInput, postInput, postPatchInput } from "../../validation/marketplace";
 import { authenticateRequest, isAuthorized } from "../auth/authorization";
 import { isAllowedMutationOrigin } from "../auth/origin";
+import { lockMember } from "../auth/sessions";
+import { queueMediaDeletion } from "../media/cleanup";
+import { mediaUrl } from "../media/handler";
 import { availabilityFields, availableMemberIds, validAvailability } from "./availability-search";
 
 type Action = "posts" | "post" | "close" | "own-posts" | "bookmarks" | "bookmark";
@@ -16,10 +19,14 @@ const missing = () => fail(404, "NOT_FOUND", "The item was not found.");
 const success = (data: unknown, status = 200) => Response.json({ data }, { status, headers });
 const postSelect = {
   id: true, kind: true, title: true, scope: true, durationMinutes: true, mode: true, location: true, status: true,
-  expiresAt: true, createdAt: true, updatedAt: true,
+  expiresAt: true, createdAt: true, updatedAt: true, imageKey: true,
   member: { select: { id: true, name: true } },
   skill: { select: { id: true, name: true, category: { select: { id: true, name: true } } } },
 } satisfies Prisma.ServicePostSelect;
+const postDto = <T extends { imageKey: string | null }>(post: T) => {
+  const { imageKey, ...rest } = post;
+  return { ...rest, imageUrl: mediaUrl(imageKey, process.env.CLOUDINARY_CLOUD_NAME) };
+};
 const visible = (now: Date): Prisma.ServicePostWhereInput => ({
   status: "OPEN", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }], member: { status: "ACTIVE" },
 });
@@ -69,12 +76,12 @@ export function createMarketplaceHandler(action: Action, deps: Dependencies) {
           deps.db.servicePost.findMany({ where, select: postSelect, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (page - 1) * limit, take: limit }),
           deps.db.servicePost.count({ where }),
         ]);
-        return Response.json({ data, meta: { page, limit, total } }, { headers });
+        return Response.json({ data: data.map(postDto), meta: { page, limit, total } }, { headers });
       }
       if (action === "post" && method === "GET") {
         if (!id || !z.uuid().safeParse(id).success) return missing();
         const data = await deps.db.servicePost.findFirst({ where: { id, ...visible(now) }, select: postSelect });
-        return data ? success(data) : missing();
+        return data ? success(postDto(data)) : missing();
       }
       if (method !== "GET" && !isAllowedMutationOrigin(request.headers.get("origin"), deps.appUrl)) return fail(403, "FORBIDDEN", "Request origin is not allowed.");
       const actor = await authenticateRequest(deps.db, request, deps.secret);
@@ -89,14 +96,14 @@ export function createMarketplaceHandler(action: Action, deps: Dependencies) {
           deps.db.servicePost.findMany({ where, select: postSelect, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (page - 1) * limit, take: limit }),
           deps.db.servicePost.count({ where }),
         ]);
-        return Response.json({ data, meta: { page, limit, total } }, { headers });
+        return Response.json({ data: data.map(postDto), meta: { page, limit, total } }, { headers });
       }
       if (action === "posts" && method === "POST") {
         const parsed = postInput.safeParse(await readBody(request));
         if (!parsed.success) return invalid();
         const skill = await deps.db.skill.findFirst({ where: { id: parsed.data.skillId, status: "APPROVED", category: { active: true } }, select: { id: true } });
         if (!skill) return missing();
-        return success(await deps.db.servicePost.create({ data: { ...parsed.data, memberId }, select: postSelect }), 201);
+        return success(postDto(await deps.db.servicePost.create({ data: { ...parsed.data, memberId }, select: postSelect })), 201);
       }
       if (action === "post" && method === "PATCH") {
         if (!id || !z.uuid().safeParse(id).success) return missing();
@@ -116,13 +123,26 @@ export function createMarketplaceHandler(action: Action, deps: Dependencies) {
         if (!skill) return missing();
         const updated = await deps.db.servicePost.updateMany({ where: { id, memberId, status: "OPEN", updatedAt: existing.updatedAt }, data: merged.data });
         if (!updated.count) return fail(409, "CONFLICT", "The post changed. Reload and try again.");
-        return success(await deps.db.servicePost.findFirst({ where: { id, memberId }, select: postSelect }));
+        const data = await deps.db.servicePost.findFirst({ where: { id, memberId }, select: postSelect });
+        return data ? success(postDto(data)) : missing();
       }
       if ((action === "post" && method === "DELETE") || (action === "close" && method === "POST")) {
         if (!id || !z.uuid().safeParse(id).success) return missing();
-        const result = await deps.db.servicePost.updateMany({ where: { id, memberId, status: action === "close" ? "OPEN" : { in: ["OPEN", "CLOSED"] } }, data: { status: action === "close" ? "CLOSED" : "DELETED" } });
-        if (!result.count) return missing();
-        return action === "close" ? success(await deps.db.servicePost.findFirst({ where: { id, memberId }, select: postSelect })) : new Response(null, { status: 204, headers });
+        const changed = await deps.db.$transaction(async (tx) => {
+          await lockMember(tx, memberId);
+          const post = await tx.servicePost.findFirst({ where: { id, memberId, status: action === "close" ? "OPEN" : { in: ["OPEN", "CLOSED"] } }, select: { imageKey: true } });
+          if (!post) return false;
+          if (action === "post") await queueMediaDeletion(tx, post.imageKey, memberId);
+          const result = await tx.servicePost.updateMany({ where: { id, memberId, status: action === "close" ? "OPEN" : { in: ["OPEN", "CLOSED"] } }, data: { status: action === "close" ? "CLOSED" : "DELETED", ...(action === "post" && { imageKey: null }) } });
+          if (!result.count) throw new Error("Post changed during deletion");
+          return true;
+        });
+        if (!changed) return missing();
+        if (action === "close") {
+          const data = await deps.db.servicePost.findFirst({ where: { id, memberId }, select: postSelect });
+          return data ? success(postDto(data)) : missing();
+        }
+        return new Response(null, { status: 204, headers });
       }
       if (action === "bookmarks" && method === "GET") {
         const params = query(request);
@@ -132,7 +152,7 @@ export function createMarketplaceHandler(action: Action, deps: Dependencies) {
           deps.db.bookmark.findMany({ where, select: { post: { select: postSelect } }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (page - 1) * limit, take: limit }),
           deps.db.bookmark.count({ where }),
         ]);
-        return Response.json({ data: items.map((item) => item.post), meta: { page, limit, total } }, { headers });
+        return Response.json({ data: items.map((item) => postDto(item.post)), meta: { page, limit, total } }, { headers });
       }
       if (action === "bookmark" && (method === "PUT" || method === "DELETE")) {
         if (!id || !z.uuid().safeParse(id).success) return missing();
