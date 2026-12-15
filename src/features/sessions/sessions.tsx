@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { MarketShell } from "@/features/marketplace/marketplace";
+import { SessionReview } from "@/features/reviews/reviews";
 
 type Person = { id: string; name: string };
 type Reschedule = { id: string; proposedById: string; startAt: string; endAt: string; meetingLink: string | null; location: string | null; status: string };
@@ -81,6 +82,7 @@ export function Sessions({ proposalId, sessionId }: { proposalId: string; sessio
       {session.status === "CONFIRMED" || session.status === "COMPLETED" ? <p>Completion: you {ownComplete ? "confirmed" : "have not confirmed"} · {other.name} {otherComplete ? "confirmed" : "has not confirmed"}</p> : null}
       {pending && <div><p>New time proposed: {date(pending.startAt)} – {date(pending.endAt)}. The current booking stays in place until accepted.</p><p>{pending.meetingLink ? <a href={pending.meetingLink} target="_blank" rel="noreferrer">Proposed meeting link</a> : `Location: ${pending.location}`}</p><div className="profile-options">{pending.proposedById === actor ? <button type="button" disabled={busy} onClick={() => respond("WITHDRAW")}>Withdraw request</button> : <><button type="button" disabled={busy} onClick={() => respond("ACCEPT")}>Accept new time</button><button type="button" disabled={busy} onClick={() => respond("REJECT")}>Reject new time</button></>}</div></div>}
       <div className="profile-options">{session.status === "PENDING_CONFIRMATION" && session.proposedById !== actor && <button type="button" disabled={busy} onClick={() => action("CONFIRM")}>Confirm session</button>}{["PENDING_CONFIRMATION", "CONFIRMED"].includes(session.status) && <button type="button" disabled={busy} onClick={() => action("CANCEL")}>Cancel session</button>}{session.status === "CONFIRMED" && !ownComplete && new Date(session.endAt) <= new Date() && <button type="button" disabled={busy} onClick={() => action("COMPLETE")}>Confirm completion</button>}{session.status === "CONFIRMED" && !pending && <button type="button" disabled={busy} onClick={() => setRescheduling(session.id)}>Request a new time</button>}</div>
+      {session.status === "COMPLETED" && <SessionReview sessionId={session.id} />}
       {!showForm && inlineFeedback}
       {showForm && <section className="profile-subform"><h4>Request a new time</h4><TimeForm mode={session.mode} busy={busy} feedback={inlineFeedback} onSubmit={(value) => void perform(async () => { await api(`/sessions/${session.id}/reschedules`, post({ ...input(value, session.mode), expectedVersion: session.version })); setRescheduling(""); }, "New time proposed.", session.id)} /><button type="button" onClick={() => setRescheduling("")}>Discard request</button></section>}
     </div></li>;

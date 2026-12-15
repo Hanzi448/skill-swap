@@ -58,10 +58,15 @@ describe("PostgreSQL database constraints", () => {
         EXPLAIN SELECT id FROM "Session" WHERE "memberBId" = '00000000-0000-0000-0000-000000000000'
           AND status = 'CONFIRMED' AND "startAt" < '2030-01-01T01:00:00Z' AND "endAt" > '2030-01-01T00:00:00Z'
       `;
+      // The planner can prefer either status/time index for an almost empty table.
+      const memberAIndex = await tx.$queryRaw<{ "QUERY PLAN": string }[]>`EXPLAIN SELECT id FROM "Session" WHERE "memberAId" = '00000000-0000-0000-0000-000000000000'`;
+      const memberBIndex = await tx.$queryRaw<{ "QUERY PLAN": string }[]>`EXPLAIN SELECT id FROM "Session" WHERE "memberBId" = '00000000-0000-0000-0000-000000000000'`;
       expect(search.map((row) => row["QUERY PLAN"]).join(" ")).toMatch(/Index (?:Only )?Scan|Bitmap Index Scan/);
       expect(skillSearch.map((row) => row["QUERY PLAN"]).join(" ")).toContain("ServicePost_skillId_status_idx");
-      expect(bookingA.map((row) => row["QUERY PLAN"]).join(" ")).toContain("Session_memberAId_status_startAt_endAt_idx");
-      expect(bookingB.map((row) => row["QUERY PLAN"]).join(" ")).toContain("Session_memberBId_status_startAt_endAt_idx");
+      expect(bookingA.map((row) => row["QUERY PLAN"]).join(" ")).toMatch(/Index (?:Only )?Scan|Bitmap Index Scan/);
+      expect(bookingB.map((row) => row["QUERY PLAN"]).join(" ")).toMatch(/Index (?:Only )?Scan|Bitmap Index Scan/);
+      expect(memberAIndex.map((row) => row["QUERY PLAN"]).join(" ")).toContain("Session_memberAId_status_startAt_endAt_idx");
+      expect(memberBIndex.map((row) => row["QUERY PLAN"]).join(" ")).toContain("Session_memberBId_status_startAt_endAt_idx");
     });
   });
 

@@ -22,6 +22,7 @@ async function cleanup(fixture) {
   const where = { memberAId: { in: fixture.memberIds }, memberBId: { in: fixture.memberIds } };
   await db.notification.deleteMany({ where: { memberId: { in: fixture.memberIds } } });
   await db.emailOutbox.deleteMany({ where: { memberId: { in: fixture.memberIds } } });
+  await db.review.deleteMany({ where: { session: where } });
   await db.rescheduleRequest.deleteMany({ where: { session: where } });
   await db.session.deleteMany({ where });
   await db.proposal.updateMany({ where, data: { currentRevisionId: null } });
@@ -32,7 +33,7 @@ async function cleanup(fixture) {
 }
 try {
   if (process.argv[2] === "cleanup") await cleanup(JSON.parse(readFileSync(0, "utf8")));
-  else if (process.argv[2] === "create") {
+  else if (process.argv[2] === "create" || process.argv[2] === "create-completed") {
     created.suffix = randomUUID();
     for (const label of ["a", "b"]) {
       const member = await db.member.create({ data: { email: `session-browser-${label}-${created.suffix}@example.invalid`, name: label === "a" ? "Session sender" : "Session recipient", passwordHash: "synthetic", timezone: "UTC", verifiedAt: new Date(), remoteOk: true } });
@@ -45,15 +46,21 @@ try {
     created.proposalId = proposal.id;
     const revision = await db.proposalRevision.create({ data: { proposalId: proposal.id, sequence: 1, authorId: created.memberIds[0], offeredSkillId: skill.id, requestedSkillId: skill.id, scope: "Practice", durationMinutes: 60, mode: "REMOTE" } });
     await db.proposal.update({ where: { id: proposal.id }, data: { currentRevisionId: revision.id } });
+    let sessionId;
+    if (process.argv[2] === "create-completed") {
+      const endAt = new Date(Date.now() - 60000);
+      const session = await db.session.create({ data: { proposalId: proposal.id, memberAId: created.memberIds[0], memberBId: created.memberIds[1], proposedById: created.memberIds[0], startAt: new Date(endAt.getTime() - 3600000), endAt, mode: "REMOTE", meetingLink: "https://example.invalid/meeting", status: "COMPLETED", confirmedAAt: endAt, confirmedBAt: endAt, completedAt: endAt } });
+      sessionId = session.id;
+    }
     const tokens = [];
     for (const memberId of created.memberIds) {
       const familyId = randomUUID();
       await db.authSession.create({ data: { memberId, familyId, tokenHash: randomUUID(), expiresAt: new Date(Date.now() + 300000) } });
       tokens.push(await new SignJWT({ familyId }).setProtectedHeader({ alg: "HS256", typ: "JWT" }).setIssuer("skill-swap").setAudience("skill-swap-web").setSubject(memberId).setIssuedAt().setExpirationTime("15m").sign(new TextEncoder().encode("synthetic browser test secret at least 32 bytes")));
     }
-    process.stdout.write(JSON.stringify({ ...created, tokens }));
+    process.stdout.write(JSON.stringify({ ...created, tokens, sessionId }));
   } else throw new Error("Unknown fixture action.");
 } catch (error) {
-  if (process.argv[2] === "create" && created.suffix) await cleanup(created);
+  if ((process.argv[2] === "create" || process.argv[2] === "create-completed") && created.suffix) await cleanup(created);
   throw error;
 } finally { await db.$disconnect(); await vite.close(); }
