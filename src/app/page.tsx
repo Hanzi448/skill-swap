@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SiteFooter } from "@/components/site-footer";
 
 export default function Home() {
   return (
@@ -26,7 +27,7 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <footer className="site-footer"><span>SkillSwap</span><span>Better together.</span></footer>
+      <SiteFooter />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { ImageEditor } from "@/features/media/image-editor";
+import { SiteFooter } from "@/components/site-footer";
 
 type Account = { name: string; email: string; bio: string | null; timezone: string; location: string | null; remoteOk: boolean; onsiteOk: boolean; verifiedAt: string | null; avatarUrl?: string | null; role?: "MEMBER" | "ADMIN" };
 type Category = { id: string; name: string };
@@ -139,6 +140,6 @@ export function ProfileEditor() {
           </section>
         </div>
       </div>
-    </main><footer className="site-footer"><span>SkillSwap</span><span>Better together.</span></footer>
+    </main><SiteFooter />
   </div>;
 }

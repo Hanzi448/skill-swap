@@ -26,7 +26,7 @@ test("profile setup saves details, skills, availability and portfolio links", as
   await page.getByLabel("Name", { exact: true }).fill("Alex Smith");
   await page.getByLabel("Remotely").check();
   await page.getByRole("button", { name: "Save details" }).click();
-  await expect(page.getByRole("status")).toContainText("Profile saved");
+  await expect(page.getByRole("status").filter({ hasText: "Profile saved" })).toBeVisible();
   expect(account).toMatchObject({ name: "Alex Smith", remoteOk: true });
   await page.getByRole("combobox", { name: "Skill", exact: true }).selectOption(skill.id);
   await page.getByRole("button", { name: "Add skill", exact: true }).click();

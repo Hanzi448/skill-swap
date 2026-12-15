@@ -21,9 +21,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col"><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('skillswap-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))}catch(e){}` }} />{children}</body>
     </html>
   );
 }

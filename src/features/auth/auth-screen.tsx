@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SiteFooter } from "@/components/site-footer";
 import { AuthForm, type AuthMode } from "./auth-form";
 
 const headings: Record<AuthMode, { title: string; description: string }> = {
@@ -29,7 +30,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
           <AuthForm mode={mode} />
         </div>
       </main>
-      <footer className="site-footer"><span>SkillSwap</span><span>Better together.</span></footer>
+      <SiteFooter />
     </div>
   );
 }

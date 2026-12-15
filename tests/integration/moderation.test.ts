@@ -132,7 +132,8 @@ describe("suspension and restricted appeals", () => {
     const handler = createMemberModerationHandler({ db, secret, appUrl }), input = { action: "SUSPEND", reason: "Concurrent test" };
     const responses = await Promise.all([handler(request("POST", cookies[0], input), second.id), handler(request("POST", secondCookie, input), ids[0])]);
     expect(responses.filter((response) => response.status === 200)).toHaveLength(1);
-    expect(responses.filter((response) => response.status === 403 || response.status === 409)).toHaveLength(1);
+    // The losing request may authenticate after its session has been revoked.
+    expect(responses.filter((response) => [401, 403, 409].includes(response.status))).toHaveLength(1);
     expect(await db.member.count({ where: { id: { in: [ids[0], second.id] }, role: "ADMIN", status: "ACTIVE" } })).toBe(1);
   });
 });
